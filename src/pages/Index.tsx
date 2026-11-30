@@ -3,7 +3,7 @@ import ClientSignup from "@/components/ClientSignup";
 import ChatBot from "@/components/ChatBot";
 import CustomerServiceChat from "@/components/CustomerServiceChat";
 import { useNavigate } from "react-router-dom";
-import { TrendingUp, BookOpen, Users, BarChart3, Building, Newspaper, ArrowRight } from "lucide-react";
+import { TrendingUp, BookOpen, Users, BarChart3, Building, Newspaper, ArrowRight, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import COTMarketSnapshot from "@/components/COTMarketSnapshot";
 import DataTrustBadge from "@/components/DataTrustBadge";
@@ -33,6 +33,7 @@ const Index = () => {
             <DataTrustBadge />
             <Button onClick={() => navigate('/weekly-playbook')}>Open weekly playbook <ArrowRight className="ml-2 h-4 w-4" /></Button>
             <Button variant="outline" onClick={() => navigate('/cot-analysis')}>Inspect COT data</Button>
+            <Button variant="outline" onClick={() => navigate('/education#free-indicator')}><Download className="mr-2 h-4 w-4" />Get free MT4 indicator</Button>
           </div>
         </div>
       </section>

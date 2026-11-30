@@ -20,6 +20,9 @@ const Education = () => {
       </div>
 
       <div className="max-w-6xl mx-auto px-4 pb-16 space-y-8">
+        <section id="free-indicator" aria-label="Free indicator download" className="scroll-mt-24">
+          <FreeIndicatorDownload />
+        </section>
         <TelegramChannelFeed />
 
         <Tabs defaultValue="beginner" className="space-y-8">
@@ -78,7 +81,6 @@ const Education = () => {
                 Professional-grade tools, custom indicators, and advanced techniques used by institutional traders.
               </p>
             </div>
-            <FreeIndicatorDownload />
           </TabsContent>
         </Tabs>
 
