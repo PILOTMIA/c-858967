@@ -20,6 +20,7 @@ export type Database = {
           id: string
           used: number
         }
+        ComputedFields: never
         Insert: {
           expires_at: number
           id: string
@@ -40,6 +41,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -64,6 +66,7 @@ export type Database = {
           id: string
           role: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           conversation_id: string
@@ -97,6 +100,7 @@ export type Database = {
           name: string
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -130,6 +134,7 @@ export type Database = {
           short_positions: number
           source: string | null
         }
+        ComputedFields: never
         Insert: {
           change_long?: number | null
           change_short?: number | null
@@ -168,6 +173,7 @@ export type Database = {
           ip_address: string | null
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           downloaded_at?: string
           email: string
@@ -196,6 +202,7 @@ export type Database = {
           score: number
           snapshot_date: string
         }
+        ComputedFields: never
         Insert: {
           articles?: number
           bearish?: number
@@ -236,6 +243,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dashboard_widgets?: Json | null
@@ -275,15 +283,16 @@ export type Database = {
           id: string
           image_key: string
           owner_id: string
-          record: Json
+          record: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           archived?: boolean
           created_at?: string
           id?: string
           image_key: string
           owner_id: string
-          record: Json
+          record: NonNullable<Json>
         }
         Update: {
           archived?: boolean
@@ -291,7 +300,7 @@ export type Database = {
           id?: string
           image_key?: string
           owner_id?: string
-          record?: Json
+          record?: NonNullable<Json>
         }
         Relationships: []
       }
