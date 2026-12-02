@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Building, Calendar, Globe, TrendingUp, TrendingDown, AlertCircle, Newspaper, DollarSign } from 'lucide-react';
+import { CENTRAL_BANK_VERIFIED_AS_OF, VERIFIED_CENTRAL_BANKS } from "@/lib/centralBankData";
 
 interface CentralBankEvent {
   id: string;
@@ -23,228 +24,37 @@ interface CentralBankEvent {
   newRate?: number;
   nextMeetingDate?: string;
   keyPoints: string[];
-  marketReaction: string;
-  confidence: number;
+  sourceUrl: string;
+  vote?: string;
 }
 
-const fetchCentralBankNews = async (): Promise<CentralBankEvent[]> => {
-  try {
-    // In production, this would fetch from multiple central bank RSS feeds, 
-    // financial news APIs, and central bank websites
-    console.log('Fetching comprehensive central bank data from multiple sources...');
-    
-    // Simulate comprehensive data aggregation from various sources
-    await new Promise(resolve => setTimeout(resolve, 2000));
-
-    const events: CentralBankEvent[] = [
-      {
-        id: '1',
-        bank: 'Federal Reserve',
-        country: 'United States',
-        currency: 'USD',
-        headline: 'Fed Holds at 4.25-4.50%, September Cut Still Live',
-        description: 'The FOMC left the target range unchanged at its July 28-29 meeting. Powell said the committee wants clearer evidence that tariff-driven price pressure is fading before easing, while acknowledging a gradual cooling in payrolls.',
-        type: 'Rate Decision',
-        importance: 'High',
-        marketImpact: 'Neutral',
-        timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-        source: 'Federal Reserve Board',
-        affectedPairs: ['EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'USDCAD'],
-        previousRate: 4.50,
-        newRate: 4.50,
-        keyPoints: [
-          'Target range held at 4.25-4.50% for a fifth straight meeting',
-          'Core PCE tracking near 2.7% year-over-year',
-          'Unemployment drifting up toward 4.3%',
-          'Markets price the first cut at the September 15-16 meeting'
-        ],
-        marketReaction: 'USD little changed; front-end yields eased slightly',
-        confidence: 92,
-        nextMeetingDate: '2026-09-16'
-      },
-      {
-        id: '2',
-        bank: 'ECB',
-        country: 'Eurozone',
-        currency: 'EUR',
-        headline: 'ECB Stays on Hold at 2.65% for a Third Meeting',
-        description: 'The Governing Council judged policy to be around neutral and left the deposit facility rate unchanged in July. Lagarde repeated that decisions remain meeting-by-meeting and data-dependent.',
-        type: 'Rate Decision',
-        importance: 'High',
-        marketImpact: 'Neutral',
-        timestamp: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
-        source: 'European Central Bank',
-        affectedPairs: ['EURUSD', 'EURGBP', 'EURJPY', 'EURCHF'],
-        previousRate: 2.65,
-        newRate: 2.65,
-        keyPoints: [
-          'Deposit rate unchanged at 2.65%',
-          'Headline HICP close to the 2% target',
-          'Euro strength adding to disinflation',
-          'No pre-commitment to a rate path'
-        ],
-        marketReaction: 'EUR held its range; Bund yields marginally higher',
-        confidence: 89,
-        nextMeetingDate: '2026-09-10'
-      },
-      {
-        id: '3',
-        bank: 'Bank of England',
-        country: 'United Kingdom',
-        currency: 'GBP',
-        headline: 'BoE Holds Bank Rate at 3.75% on a Split Vote',
-        description: 'The MPC kept Bank Rate unchanged in August, retaining its gradual and careful language. Services inflation is easing more slowly than headline CPI and the committee wants to see the autumn wage round.',
-        type: 'Rate Decision',
-        importance: 'High',
-        marketImpact: 'Bullish',
-        timestamp: new Date(Date.now() - 9 * 60 * 60 * 1000).toISOString(),
-        source: 'Bank of England',
-        affectedPairs: ['GBPUSD', 'EURGBP', 'GBPJPY', 'GBPAUD'],
-        previousRate: 3.75,
-        newRate: 3.75,
-        keyPoints: [
-          'Bank Rate held at 3.75%',
-          'Vote split with a minority favouring a cut',
-          'Services inflation still the sticking point',
-          'Autumn wage settlements are the key input for the next move'
-        ],
-        marketReaction: 'GBP firmed modestly against EUR on the split hold',
-        confidence: 87,
-        nextMeetingDate: '2026-09-17'
-      },
-      {
-        id: '4',
-        bank: 'Bank of Japan',
-        country: 'Japan',
-        currency: 'JPY',
-        headline: 'BoJ Holds at 0.50% but Lifts Inflation Forecasts',
-        description: 'The Bank of Japan kept its policy rate unchanged in July while revising core inflation projections higher. Ueda said another hike remains possible later in the fiscal year if wage momentum holds.',
-        type: 'Rate Decision',
-        importance: 'High',
-        marketImpact: 'Bullish',
-        timestamp: new Date(Date.now() - 14 * 60 * 60 * 1000).toISOString(),
-        source: 'Bank of Japan',
-        affectedPairs: ['USDJPY', 'EURJPY', 'GBPJPY', 'AUDJPY'],
-        previousRate: 0.50,
-        newRate: 0.50,
-        keyPoints: [
-          'Policy rate held at 0.50% with a hawkish bias',
-          'Core inflation forecast revised higher',
-          'Shunto wage momentum still above 5%',
-          'JGB purchase taper continues on schedule'
-        ],
-        marketReaction: 'JPY firmed on the hawkish tone of the outlook report',
-        confidence: 90,
-        nextMeetingDate: '2026-09-18'
-      },
-      {
-        id: '5',
-        bank: 'RBA',
-        country: 'Australia',
-        currency: 'AUD',
-        headline: 'RBA Holds Cash Rate at 4.10%, Not on a Pre-Set Path',
-        description: 'The Board left the cash rate unchanged in August, saying earlier easing is still working through the economy. Trimmed mean inflation sits in the upper half of the target band.',
-        type: 'Rate Decision',
-        importance: 'High',
-        marketImpact: 'Neutral',
-        timestamp: new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString(),
-        source: 'Reserve Bank of Australia',
-        affectedPairs: ['AUDUSD', 'AUDNZD', 'EURAUD', 'GBPAUD'],
-        previousRate: 4.10,
-        newRate: 4.10,
-        keyPoints: [
-          'Cash rate held at 4.10%',
-          'Trimmed mean CPI in the upper half of the 2-3% band',
-          'Labour market still tight',
-          'China demand the main external swing factor'
-        ],
-        marketReaction: 'AUD steady; rate futures trimmed near-term cut odds',
-        confidence: 85,
-        nextMeetingDate: '2026-09-29'
-      },
-      {
-        id: '6',
-        bank: 'Bank of Canada',
-        country: 'Canada',
-        currency: 'CAD',
-        headline: 'BoC Holds at 2.75% with Tariffs Still the Dominant Risk',
-        description: 'Governing Council left the policy rate unchanged in July. Macklem said inflation is tracking close to target, so the bar for further easing is a clear deterioration in the labour market.',
-        type: 'Rate Decision',
-        importance: 'Medium',
-        marketImpact: 'Neutral',
-        timestamp: new Date(Date.now() - 30 * 60 * 60 * 1000).toISOString(),
-        source: 'Bank of Canada',
-        affectedPairs: ['USDCAD', 'EURCAD', 'GBPCAD', 'AUDCAD'],
-        previousRate: 2.75,
-        newRate: 2.75,
-        keyPoints: [
-          'Overnight rate held at 2.75%',
-          'Tariffs remain the dominant risk to growth',
-          'Inflation close to the 2% target',
-          'Policy judged to be roughly neutral'
-        ],
-        marketReaction: 'CAD tracked crude prices; limited rate reaction',
-        confidence: 82,
-        nextMeetingDate: '2026-09-09'
-      },
-      {
-        id: '7',
-        bank: 'RBNZ',
-        country: 'New Zealand',
-        currency: 'NZD',
-        headline: 'RBNZ Leaves OCR at 3.75%, Close to Neutral',
-        description: 'The RBNZ held the Official Cash Rate in August after the front-loaded cuts of the previous cycle. The committee sees activity recovering modestly with inflation expectations anchored.',
-        type: 'Rate Decision',
-        importance: 'High',
-        marketImpact: 'Neutral',
-        timestamp: new Date(Date.now() - 40 * 60 * 60 * 1000).toISOString(),
-        source: 'Reserve Bank of New Zealand',
-        affectedPairs: ['NZDUSD', 'AUDNZD', 'EURNZD', 'GBPNZD'],
-        previousRate: 3.75,
-        newRate: 3.75,
-        keyPoints: [
-          'OCR held at 3.75%, near the neutral estimate',
-          'Activity recovering modestly',
-          'Inflation expectations anchored near 2%',
-          'Next move genuinely two-sided'
-        ],
-        marketReaction: 'NZD briefly firmed before fading with risk sentiment',
-        confidence: 84,
-        nextMeetingDate: '2026-10-07'
-      },
-      {
-        id: '8',
-        bank: 'SNB',
-        country: 'Switzerland',
-        currency: 'CHF',
-        headline: 'SNB Keeps Policy Rate at 0.00%, Intervention Still on the Table',
-        description: 'The SNB left its policy rate at zero at the June assessment and repeated it is willing to intervene in FX markets. Inflation remains near the bottom of the price-stability range.',
-        type: 'Policy Statement',
-        importance: 'High',
-        marketImpact: 'Bearish',
-        timestamp: new Date(Date.now() - 52 * 60 * 60 * 1000).toISOString(),
-        source: 'Swiss National Bank',
-        affectedPairs: ['USDCHF', 'EURCHF', 'GBPCHF', 'CHFJPY'],
-        previousRate: 0.00,
-        newRate: 0.00,
-        keyPoints: [
-          'Policy rate unchanged at 0.00%',
-          'FX intervention explicitly retained as a tool',
-          'Inflation near the low end of the target range',
-          'Negative rates possible if the franc surges'
-        ],
-        marketReaction: 'CHF eased slightly on renewed intervention rhetoric',
-        confidence: 80,
-        nextMeetingDate: '2026-09-24'
-      }
-    ];
-
-    return events;
-  } catch (error) {
-    console.error('Error fetching central bank news:', error);
-    throw error;
-  }
-};
+const fetchCentralBankNews = async (): Promise<CentralBankEvent[]> =>
+  VERIFIED_CENTRAL_BANKS.map((b, i) => {
+    const last = b.recentChanges[0];
+    const prev = b.recentChanges[1];
+    const moved = last && last.change !== 0;
+    return {
+      id: String(i + 1),
+      bank: b.shortName as CentralBankEvent["bank"],
+      country: b.country,
+      currency: b.currency,
+      headline: b.latest.title,
+      description: b.guidance,
+      type: 'Rate Decision' as const,
+      importance: 'High' as const,
+      // Stance of the decision itself, not a price forecast
+      marketImpact: (b.latest.tone === 'hawkish' ? 'Bullish' : b.latest.tone === 'dovish' ? 'Bearish' : 'Neutral') as CentralBankEvent['marketImpact'],
+      timestamp: `${b.latest.date}T12:00:00Z`,
+      source: b.centralBank,
+      sourceUrl: b.latest.link,
+      affectedPairs: b.affectedPairs,
+      previousRate: moved ? +(last.rate - last.change).toFixed(2) : prev?.rate ?? last?.rate,
+      newRate: b.currentRate,
+      nextMeetingDate: b.nextMeeting ?? undefined,
+      keyPoints: b.latest.keyPoints,
+      vote: b.latest.vote,
+    };
+  });
 
 const CentralBankNewsTracker = () => {
   const [selectedBank, setSelectedBank] = useState<string>('All');
@@ -253,8 +63,7 @@ const CentralBankNewsTracker = () => {
   const { data: events, isLoading, error } = useQuery({
     queryKey: ['centralBankNews'],
     queryFn: fetchCentralBankNews,
-    refetchInterval: 30000, // Refetch every 30 seconds
-    staleTime: 15000, // Consider data stale after 15 seconds
+    staleTime: Infinity,
   });
 
   const getImpactIcon = (impact: string) => {
@@ -352,7 +161,7 @@ const CentralBankNewsTracker = () => {
           Central Bank News Tracker
         </CardTitle>
         <p className="text-muted-foreground text-sm">
-          Real-time tracking of central bank decisions, speeches, and policy changes
+          Latest official decision from each bank, checked against its website
         </p>
       </CardHeader>
       <CardContent>
@@ -415,7 +224,7 @@ const CentralBankNewsTracker = () => {
                       {event.type}
                     </Badge>
                     <span className="text-xs text-muted-foreground">
-                      {new Date(event.timestamp).toLocaleString()}
+                      {new Date(event.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                     </span>
                   </div>
                   <h3 className="text-foreground font-medium text-sm mb-2 leading-relaxed">
@@ -443,8 +252,8 @@ const CentralBankNewsTracker = () => {
                     </Badge>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">Confidence:</span>
-                    <span className="text-xs font-medium text-foreground">{event.confidence}%</span>
+                    <span className="text-xs text-muted-foreground">Vote:</span>
+                    <span className="text-xs font-medium text-foreground">{event.vote ?? "Not stated"}</span>
                   </div>
                 </div>
               </div>
@@ -462,11 +271,10 @@ const CentralBankNewsTracker = () => {
                 </ul>
               </div>
 
-              {/* Market Reaction */}
-              <div className="mb-4 p-2 bg-accent/30 rounded">
-                <div className="text-xs text-muted-foreground mb-1">Market Reaction:</div>
-                <div className="text-xs text-muted-foreground">{event.marketReaction}</div>
-              </div>
+              {/* Official source */}
+              <a href={event.sourceUrl} target="_blank" rel="noopener noreferrer" className="mb-4 inline-block text-xs text-blue-400 hover:underline">
+                Read the official statement ({event.source})
+              </a>
 
               {/* Affected Pairs & Next Meeting */}
               <div className="flex items-center justify-between text-xs border-t border-border/30 pt-3">
@@ -481,7 +289,7 @@ const CentralBankNewsTracker = () => {
                 {event.nextMeetingDate && (
                   <div className="flex items-center gap-1 text-muted-foreground">
                     <Calendar className="w-3 h-3" />
-                    <span>Next: {new Date(event.nextMeetingDate).toLocaleDateString()}</span>
+                    <span>Next: {new Date(`${event.nextMeetingDate}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
                   </div>
                 )}
               </div>
@@ -497,8 +305,7 @@ const CentralBankNewsTracker = () => {
 
         {/* Live Update Indicator */}
         <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground pt-4 border-t border-border mt-6">
-          <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-          <span>Live central bank monitoring • Updates every 30 seconds</span>
+          <span>Verified against official central bank websites on {new Date(`${CENTRAL_BANK_VERIFIED_AS_OF}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
         </div>
       </CardContent>
     </Card>

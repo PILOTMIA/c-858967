@@ -19,3 +19,4 @@
 - The Playbook's featured focus market is an editorial thesis checked against shared COT and rhythm evidence with each check marked supports/conflicts/unavailable; it shows no levels the author did not supply.
 
 - Sentiment radar labels use measured screen-space collision avoidance and selectable details; ranking bars share a fixed symmetric scale so display changes never alter market coordinates or scores.
+- Central bank rates, decisions and meeting dates live only in `src/lib/centralBankData.ts`, transcribed from official bank sites with a verified-as-of date; no invented forecasts, probabilities or relative "hours ago" timestamps — keeps policy data traceable.

@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { TrendingUp, TrendingDown, Minus, Calendar, AlertCircle, FileText, ExternalLink, ChevronDown, ChevronUp } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { CENTRAL_BANK_VERIFIED_AS_OF, VERIFIED_CENTRAL_BANKS, type PolicyBias } from "@/lib/centralBankData";
 
 interface MeetingMinutes {
   date: string;
@@ -24,12 +25,12 @@ interface CentralBankData {
   currentRate: number;
   website: string;
   lastUpdate: string;
-  nextMeeting: string;
-  meetingSchedule: string[];
-  projections: {
-    month6: { rate: number; probability: number; direction: 'up' | 'down' | 'hold' };
-    month12: { rate: number; probability: number; direction: 'up' | 'down' | 'hold' };
-  };
+  nextMeeting: string | null;
+  nextMeetingNote?: string;
+  rateLabel: string;
+  calendarUrl: string;
+  bias: PolicyBias;
+  guidance: string;
   recentChanges: Array<{ date: string; change: number; rate: number }>;
   seasonality: {
     q1: 'bullish' | 'bearish' | 'neutral';
@@ -37,333 +38,35 @@ interface CentralBankData {
     q3: 'bullish' | 'bearish' | 'neutral';
     q4: 'bullish' | 'bearish' | 'neutral';
   };
-  tradingInsights: { bullishFactors: string[]; bearishFactors: string[] };
   latestMinutes: MeetingMinutes;
 }
 
-// Returns the first scheduled meeting that is still in the future so the UI can
-// never display a date that has already passed.
-const resolveNextMeeting = (schedule: string[], fallback: string): string => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const upcoming = schedule
-    .map((d) => ({ raw: d, time: new Date(`${d}T00:00:00`).getTime() }))
-    .filter((d) => Number.isFinite(d.time) && d.time >= today.getTime())
-    .sort((a, b) => a.time - b.time);
-  return upcoming[0]?.raw ?? fallback;
+const SEASONALITY: Record<string, CentralBankData["seasonality"]> = {
+  USD: { q1: 'neutral', q2: 'neutral', q3: 'bearish', q4: 'neutral' },
+  GBP: { q1: 'bearish', q2: 'bearish', q3: 'neutral', q4: 'bullish' },
+  EUR: { q1: 'bearish', q2: 'bearish', q3: 'neutral', q4: 'neutral' },
+  AUD: { q1: 'neutral', q2: 'neutral', q3: 'bearish', q4: 'bullish' },
+  NZD: { q1: 'bullish', q2: 'neutral', q3: 'bearish', q4: 'neutral' },
+  CAD: { q1: 'neutral', q2: 'bearish', q3: 'bearish', q4: 'neutral' },
+  CHF: { q1: 'neutral', q2: 'neutral', q3: 'bearish', q4: 'bullish' },
+  JPY: { q1: 'bullish', q2: 'neutral', q3: 'bullish', q4: 'neutral' },
 };
 
-const fetchCentralBankData = async (): Promise<CentralBankData[]> => {
-  const fallbackData: CentralBankData[] = [
-    {
-      country: "United States",
-      currency: "USD",
-      centralBank: "Federal Reserve (Fed)",
-      currentRate: 4.50,
-      website: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
-      lastUpdate: "2026-07-29",
-      meetingSchedule: ["2026-09-16", "2026-10-28", "2026-12-09", "2027-01-27"],
-      nextMeeting: resolveNextMeeting(["2026-09-16", "2026-10-28", "2026-12-09", "2027-01-27"], "2026-09-16"),
-      projections: {
-        month6: { rate: 4.25, probability: 58, direction: 'down' },
-        month12: { rate: 3.75, probability: 68, direction: 'down' }
-      },
-      recentChanges: [
-        { date: "2026-07-29", change: 0, rate: 4.50 },
-        { date: "2026-06-17", change: 0, rate: 4.50 },
-        { date: "2026-04-29", change: 0, rate: 4.50 }
-      ],
-      seasonality: { q1: 'neutral', q2: 'neutral', q3: 'bearish', q4: 'neutral' },
-      tradingInsights: {
-        bullishFactors: ["Tariff policy strengthens USD via safe-haven flows", "Fed holding rates higher for longer", "Strong labor market supports rates"],
-        bearishFactors: ["Rate cuts expected later in 2026", "Trade war uncertainty weighs on growth", "Fiscal deficit concerns growing"]
-      },
-      latestMinutes: {
-        date: "2026-07-29",
-        title: "FOMC Statement — July 28-29, 2026",
-        summary: "The Fed held the target range at 4.25-4.50% again, extending the hold through the summer. Powell said the committee needs more evidence that tariff-driven price pressure is fading before easing, while flagging a gradual cooling in payrolls. Markets continue to price the first cut for the September 15-16 meeting.",
-        keyTakeaways: [
-          "Target range held at 4.25-4.50% for the fifth straight meeting",
-          "Powell: more evidence needed that tariff pass-through is fading",
-          "Payroll growth cooling but unemployment still near 4.3%",
-          "Core PCE tracking ~2.7% year-over-year",
-          "Markets price the first cut at the September 15-16 meeting"
-        ],
-        link: "https://www.federalreserve.gov/monetarypolicy/fomcpresconf20260318.htm",
-        tone: 'neutral'
-      }
+const fetchCentralBankData = async (): Promise<CentralBankData[]> =>
+  VERIFIED_CENTRAL_BANKS.map((b) => ({
+    ...b,
+    website: b.decisionsUrl,
+    lastUpdate: b.latest.date,
+    seasonality: SEASONALITY[b.currency] ?? { q1: 'neutral', q2: 'neutral', q3: 'neutral', q4: 'neutral' },
+    latestMinutes: {
+      date: b.latest.date,
+      title: b.latest.title,
+      summary: b.guidance + (b.latest.vote ? ` Vote: ${b.latest.vote}.` : ''),
+      keyTakeaways: b.latest.keyPoints,
+      link: b.latest.link,
+      tone: b.latest.tone,
     },
-    {
-      country: "United Kingdom",
-      currency: "GBP",
-      centralBank: "Bank of England (BoE)",
-      currentRate: 3.75,
-      website: "https://www.bankofengland.co.uk/monetary-policy/the-interest-rate-bank-rate",
-      lastUpdate: "2026-08-06",
-      meetingSchedule: ["2026-09-17", "2026-11-05", "2026-12-17", "2027-02-04"],
-      nextMeeting: resolveNextMeeting(["2026-09-17", "2026-11-05", "2026-12-17", "2027-02-04"], "2026-09-17"),
-      projections: {
-        month6: { rate: 3.50, probability: 70, direction: 'down' },
-        month12: { rate: 3.00, probability: 75, direction: 'down' }
-      },
-      recentChanges: [
-        { date: "2026-08-06", change: 0, rate: 3.75 },
-        { date: "2026-06-18", change: 0, rate: 3.75 },
-        { date: "2026-05-07", change: 0, rate: 3.75 }
-      ],
-      seasonality: { q1: 'bearish', q2: 'bearish', q3: 'neutral', q4: 'bullish' },
-      tradingInsights: {
-        bullishFactors: ["Rate held steady — not cutting as fast as expected", "Strong services sector", "London financial center drives demand"],
-        bearishFactors: ["Gradual BoE cuts expected through 2026", "Weak manufacturing sector", "CPI at 3.0% still above target"]
-      },
-      latestMinutes: {
-        date: "2026-08-06",
-        title: "MPC Summary & Minutes — August 2026",
-        summary: "The MPC held Bank Rate at 3.75% with a split vote, keeping the 'gradual and careful' language. Services inflation is easing more slowly than headline CPI, and the committee wants to see the autumn wage round before cutting again.",
-        keyTakeaways: [
-          "Bank Rate held at 3.75% on a split vote",
-          "Services inflation easing slower than headline CPI",
-          "Autumn wage settlements are the key input for the next cut",
-          "Growth running near 1% annualised",
-          "Guidance stays 'gradual and careful'"
-        ],
-        link: "https://www.bankofengland.co.uk/monetary-policy-summary-and-minutes/2026/march-2026",
-        tone: 'neutral'
-      }
-    },
-    {
-      country: "Eurozone",
-      currency: "EUR",
-      centralBank: "European Central Bank (ECB)",
-      currentRate: 2.65,
-      website: "https://www.ecb.europa.eu/press/govcouncil/mopo/html/index.en.html",
-      lastUpdate: "2026-07-23",
-      meetingSchedule: ["2026-09-10", "2026-10-29", "2026-12-17", "2027-02-04"],
-      nextMeeting: resolveNextMeeting(["2026-09-10", "2026-10-29", "2026-12-17", "2027-02-04"], "2026-09-10"),
-      projections: {
-        month6: { rate: 2.15, probability: 80, direction: 'down' },
-        month12: { rate: 1.75, probability: 82, direction: 'down' }
-      },
-      recentChanges: [
-        { date: "2026-07-23", change: 0, rate: 2.65 },
-        { date: "2026-06-11", change: 0, rate: 2.65 },
-        { date: "2026-04-30", change: 0, rate: 2.65 }
-      ],
-      seasonality: { q1: 'bearish', q2: 'bearish', q3: 'neutral', q4: 'neutral' },
-      tradingInsights: {
-        bullishFactors: ["Rate cuts largely priced in", "German fiscal stimulus plans", "Defense spending boost across EU"],
-        bearishFactors: ["Wide rate differential vs Fed (185bp)", "Trade war exposure on exports", "Weak growth across member states"]
-      },
-      latestMinutes: {
-        date: "2026-07-23",
-        title: "ECB Monetary Policy Decision — July 2026",
-        summary: "The Governing Council left the deposit facility rate at 2.65% for a third meeting, judging policy to be in broadly neutral territory. Lagarde repeated that decisions stay meeting-by-meeting and data-dependent, with trade policy and euro strength the main disinflationary risks.",
-        keyTakeaways: [
-          "Deposit rate unchanged at 2.65% for a third meeting",
-          "Policy judged to be around neutral",
-          "Headline HICP close to the 2% target",
-          "Euro strength adds to disinflation",
-          "Decisions remain meeting-by-meeting"
-        ],
-        link: "https://www.ecb.europa.eu/press/govcouncil/mopo/html/index.en.html",
-        tone: 'dovish'
-      }
-    },
-    {
-      country: "Australia",
-      currency: "AUD",
-      centralBank: "Reserve Bank of Australia (RBA)",
-      currentRate: 4.10,
-      website: "https://www.rba.gov.au/monetary-policy/rba-board-minutes/",
-      lastUpdate: "2026-08-04",
-      meetingSchedule: ["2026-09-29", "2026-11-03", "2026-12-08", "2027-02-03"],
-      nextMeeting: resolveNextMeeting(["2026-09-29", "2026-11-03", "2026-12-08", "2027-02-03"], "2026-09-29"),
-      projections: {
-        month6: { rate: 3.85, probability: 65, direction: 'down' },
-        month12: { rate: 3.60, probability: 70, direction: 'down' }
-      },
-      recentChanges: [
-        { date: "2026-08-04", change: 0, rate: 4.10 },
-        { date: "2026-06-16", change: 0, rate: 4.10 },
-        { date: "2026-05-05", change: 0, rate: 4.10 }
-      ],
-      seasonality: { q1: 'neutral', q2: 'neutral', q3: 'bearish', q4: 'bullish' },
-      tradingInsights: {
-        bullishFactors: ["RBA just began cutting — rate differential still high", "Iron ore demand from China infrastructure", "COT data shows institutions bullish on AUD"],
-        bearishFactors: ["China trade war exposure risks", "Slower domestic growth outlook", "Property market cooling"]
-      },
-      latestMinutes: {
-        date: "2026-08-04",
-        title: "RBA Board Minutes — August 2026",
-        summary: "The Board held the cash rate at 4.10%, saying the easing delivered earlier in the year is still working through the economy. Trimmed mean inflation is inside the upper half of the band and the labour market remains tight, so the Board is in no hurry to cut again.",
-        keyTakeaways: [
-          "Cash rate held at 4.10%",
-          "Earlier easing still passing through the economy",
-          "Trimmed mean CPI in the upper half of the 2-3% band",
-          "Labour market remains tight",
-          "Board not on a pre-set path"
-        ],
-        link: "https://www.rba.gov.au/monetary-policy/rba-board-minutes/2026/2026-02-18.html",
-        tone: 'neutral'
-      }
-    },
-    {
-      country: "New Zealand",
-      currency: "NZD",
-      centralBank: "Reserve Bank of New Zealand (RBNZ)",
-      currentRate: 3.75,
-      website: "https://www.rbnz.govt.nz/monetary-policy/official-cash-rate-decisions",
-      lastUpdate: "2026-08-19",
-      meetingSchedule: ["2026-10-07", "2026-11-25", "2027-02-17"],
-      nextMeeting: resolveNextMeeting(["2026-10-07", "2026-11-25", "2027-02-17"], "2026-10-07"),
-      projections: {
-        month6: { rate: 3.25, probability: 72, direction: 'down' },
-        month12: { rate: 3.00, probability: 78, direction: 'down' }
-      },
-      recentChanges: [
-        { date: "2026-08-19", change: 0, rate: 3.75 },
-        { date: "2026-07-08", change: 0, rate: 3.75 },
-        { date: "2026-05-27", change: 0, rate: 3.75 }
-      ],
-      seasonality: { q1: 'bullish', q2: 'neutral', q3: 'bearish', q4: 'neutral' },
-      tradingInsights: {
-        bullishFactors: ["Aggressive rate cuts may be priced in", "Dairy prices stabilizing", "China stimulus boosting demand"],
-        bearishFactors: ["RBNZ cutting 50bp per meeting — dovish cycle", "Weakest growth among peers", "Global trade uncertainty"]
-      },
-      latestMinutes: {
-        date: "2026-08-19",
-        title: "RBNZ Monetary Policy Statement — August 2026",
-        summary: "The RBNZ left the OCR at 3.75%, close to its neutral estimate, after the front-loaded cuts of the previous cycle. The committee sees activity recovering modestly and inflation expectations anchored, leaving the next move genuinely two-sided.",
-        keyTakeaways: [
-          "OCR held at 3.75%, near the neutral estimate",
-          "Front-loaded cuts have done most of the work",
-          "Activity recovering modestly",
-          "Inflation expectations anchored near 2%",
-          "Next move is genuinely two-sided"
-        ],
-        link: "https://www.rbnz.govt.nz/monetary-policy/official-cash-rate-decisions",
-        tone: 'dovish'
-      }
-    },
-    {
-      country: "Canada",
-      currency: "CAD",
-      centralBank: "Bank of Canada (BoC)",
-      currentRate: 2.75,
-      website: "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/",
-      lastUpdate: "2026-07-15",
-      meetingSchedule: ["2026-09-09", "2026-10-28", "2026-12-09", "2027-01-27"],
-      nextMeeting: resolveNextMeeting(["2026-09-09", "2026-10-28", "2026-12-09", "2027-01-27"], "2026-09-09"),
-      projections: {
-        month6: { rate: 2.50, probability: 65, direction: 'down' },
-        month12: { rate: 2.25, probability: 70, direction: 'down' }
-      },
-      recentChanges: [
-        { date: "2026-07-15", change: 0, rate: 2.75 },
-        { date: "2026-06-03", change: 0, rate: 2.75 },
-        { date: "2026-04-22", change: 0, rate: 2.75 }
-      ],
-      seasonality: { q1: 'neutral', q2: 'bearish', q3: 'bearish', q4: 'neutral' },
-      tradingInsights: {
-        bullishFactors: ["Oil prices may stabilize", "US-Canada trade integration", "Rate differential narrowing"],
-        bearishFactors: ["BoC cutting faster than Fed widens spread", "US tariff threats on Canadian exports", "Weak housing market"]
-      },
-      latestMinutes: {
-        date: "2026-07-15",
-        title: "BoC Rate Decision & Deliberations — July 2026",
-        summary: "The Bank of Canada held the policy rate at 2.75%. Governing Council said tariffs remain the dominant risk to growth but that inflation is tracking close to target, so the bar for further easing is a clear deterioration in the labour market.",
-        keyTakeaways: [
-          "Policy rate held at 2.75%",
-          "Tariffs remain the dominant growth risk",
-          "Inflation tracking close to the 2% target",
-          "Labour market softening would trigger further easing",
-          "Governing Council sees policy as roughly neutral"
-        ],
-        link: "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/",
-        tone: 'dovish'
-      }
-    },
-    {
-      country: "Switzerland",
-      currency: "CHF",
-      centralBank: "Swiss National Bank (SNB)",
-      currentRate: 0.00,
-      website: "https://www.snb.ch/en/the-snb/mandates-goals/monetary-policy/monetary-policy-strategy",
-      lastUpdate: "2026-06-18",
-      meetingSchedule: ["2026-09-24", "2026-12-10", "2027-03-25"],
-      nextMeeting: resolveNextMeeting(["2026-09-24", "2026-12-10", "2027-03-25"], "2026-09-24"),
-      projections: {
-        month6: { rate: 0.00, probability: 75, direction: 'hold' },
-        month12: { rate: 0.00, probability: 65, direction: 'hold' }
-      },
-      recentChanges: [
-        { date: "2026-06-18", change: 0, rate: 0.00 },
-        { date: "2026-03-19", change: 0, rate: 0.00 },
-        { date: "2025-12-12", change: -0.50, rate: 0.00 }
-      ],
-      seasonality: { q1: 'neutral', q2: 'neutral', q3: 'bearish', q4: 'bullish' },
-      tradingInsights: {
-        bullishFactors: ["Safe-haven status amid global trade war uncertainty", "Rate at 0% — no room for further cuts", "Strong banking sector and current account surplus"],
-        bearishFactors: ["SNB willing to intervene to weaken CHF", "Zero rates eliminate carry appeal", "Risk of negative rates if economy weakens"]
-      },
-      latestMinutes: {
-        date: "2026-06-18",
-        title: "SNB Monetary Policy Assessment — June 2026",
-        summary: "The SNB kept the policy rate at 0.00% and reiterated its willingness to intervene in FX markets as necessary. Inflation remains near the bottom of the price-stability range, keeping the risk of a return to negative rates on the table if the franc appreciates sharply.",
-        keyTakeaways: [
-          "Policy rate held at 0.00%",
-          "SNB ready to intervene in FX markets as needed",
-          "Inflation near the bottom of the price-stability range",
-          "Negative rates remain a tool if the franc surges",
-          "Next assessment is the September quarterly review"
-        ],
-        link: "https://www.snb.ch/en/the-snb/mandates-goals/monetary-policy/monetary-policy-strategy",
-        tone: 'neutral'
-      }
-    },
-    {
-      country: "Japan",
-      currency: "JPY",
-      centralBank: "Bank of Japan (BoJ)",
-      currentRate: 0.50,
-      website: "https://www.boj.or.jp/en/mopo/outline/index.htm",
-      lastUpdate: "2026-07-30",
-      meetingSchedule: ["2026-09-18", "2026-10-30", "2026-12-18", "2027-01-22"],
-      nextMeeting: resolveNextMeeting(["2026-09-18", "2026-10-30", "2026-12-18", "2027-01-22"], "2026-09-18"),
-      projections: {
-        month6: { rate: 0.75, probability: 72, direction: 'up' },
-        month12: { rate: 1.00, probability: 65, direction: 'up' }
-      },
-      recentChanges: [
-        { date: "2026-07-30", change: 0, rate: 0.50 },
-        { date: "2026-06-16", change: 0, rate: 0.50 },
-        { date: "2026-04-30", change: 0.25, rate: 0.50 }
-      ],
-      seasonality: { q1: 'bullish', q2: 'neutral', q3: 'bullish', q4: 'neutral' },
-      tradingInsights: {
-        bullishFactors: ["BoJ is the only major central bank hiking rates", "Ueda keeping April hike on the table", "Wage growth supporting normalization"],
-        bearishFactors: ["Global trade war risks could delay hikes", "Iran conflict adding uncertainty", "Massive government debt limits aggressive tightening"]
-      },
-      latestMinutes: {
-        date: "2026-07-30",
-        title: "BoJ Monetary Policy Decision — July 2026",
-        summary: "The BoJ held the policy rate at 0.50% and lifted its core inflation forecast, keeping a hawkish bias. Ueda said another hike remains possible in the second half of the fiscal year provided wage momentum and services prices hold up.",
-        keyTakeaways: [
-          "Policy rate held at 0.50% with a hawkish bias",
-          "Core inflation forecast revised higher",
-          "Another hike possible later in the fiscal year",
-          "Wage momentum and services prices are the key tests",
-          "JGB purchase taper continues on schedule"
-        ],
-        link: "https://www.boj.or.jp/en/mopo/outline/index.htm",
-        tone: 'hawkish'
-      }
-    }
-  ];
-
-  await new Promise(resolve => setTimeout(resolve, 800));
-  return fallbackData;
-};
+  }));
 
 const getTrendIcon = (direction: 'up' | 'down' | 'hold') => {
   switch (direction) {
@@ -391,7 +94,6 @@ const getToneBadge = (tone: 'hawkish' | 'dovish' | 'neutral') => {
 
 const CentralBankRates = () => {
   const [selectedBank, setSelectedBank] = useState<string>('all');
-  const [timeframe, setTimeframe] = useState<'6m' | '12m'>('6m');
   const [activeTab, setActiveTab] = useState<'rates' | 'minutes'>('rates');
   const [expandedMinutes, setExpandedMinutes] = useState<string | null>(null);
 
@@ -413,7 +115,7 @@ const CentralBankRates = () => {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Calendar className="h-5 w-5 text-blue-400" />
-            Central Bank Interest Rate Forecaster
+            Central Bank Policy Rates
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -447,11 +149,10 @@ const CentralBankRates = () => {
           <div>
             <CardTitle className="flex items-center gap-2 font-extrabold text-xl">
               <Calendar className="h-5 w-5 text-blue-400" />
-              Central Bank Interest Rate Forecaster
+              Central Bank Policy Rates
             </CardTitle>
             <p className="text-sm text-muted-foreground font-medium mt-1 flex items-center gap-2">
-              <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse inline-block"></span>
-              Updated {new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} — rates reflect the latest decisions; meeting dates roll forward automatically
+              Verified against each bank's official website on {new Date(`${CENTRAL_BANK_VERIFIED_AS_OF}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}. Not a forecast.
             </p>
           </div>
           <div className="flex gap-2">
@@ -479,7 +180,7 @@ const CentralBankRates = () => {
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'rates' | 'minutes')} className="mb-6">
           <TabsList className="bg-muted border-border">
             <TabsTrigger value="rates" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white">
-              <TrendingUp className="h-4 w-4 mr-1" /> Rate Forecasts
+              <TrendingUp className="h-4 w-4 mr-1" /> Policy Rates
             </TabsTrigger>
             <TabsTrigger value="minutes" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">
               <FileText className="h-4 w-4 mr-1" /> Meeting Minutes
@@ -487,12 +188,6 @@ const CentralBankRates = () => {
           </TabsList>
 
           <TabsContent value="rates">
-            <Tabs value={timeframe} onValueChange={(value) => setTimeframe(value as '6m' | '12m')} className="mb-6">
-              <TabsList className="bg-muted border-border">
-                <TabsTrigger value="6m" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white">6 Month Outlook</TabsTrigger>
-                <TabsTrigger value="12m" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white">12 Month Outlook</TabsTrigger>
-              </TabsList>
-            </Tabs>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredData?.map((bank) => (
@@ -516,9 +211,8 @@ const CentralBankRates = () => {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     {(() => {
-                      const priorRate = bank.recentChanges.find(c => c.rate !== bank.currentRate)?.rate
-                        ?? bank.recentChanges[1]?.rate
-                        ?? bank.currentRate;
+                      const lastMove = bank.recentChanges.find(c => c.change !== 0);
+                      const priorRate = lastMove ? +(lastMove.rate - lastMove.change).toFixed(2) : bank.currentRate;
                       const delta = +(bank.currentRate - priorRate).toFixed(2);
                       return (
                         <div className="grid grid-cols-2 gap-2">
@@ -540,25 +234,16 @@ const CentralBankRates = () => {
                     })()}
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Next Meeting:</span>
-                      <span className="text-foreground">{new Date(bank.nextMeeting).toLocaleDateString()}</span>
+                      <span className="text-foreground text-right">{bank.nextMeeting ? new Date(`${bank.nextMeeting}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : (bank.nextMeetingNote ?? 'See official calendar')}</span>
                     </div>
 
 
                     <div className="border-t border-border pt-3">
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium text-muted-foreground">
-                          {timeframe === '6m' ? '6-Month' : '12-Month'} Forecast
-                        </span>
-                        {getTrendIcon(timeframe === '6m' ? bank.projections.month6.direction : bank.projections.month12.direction)}
+                        <span className="text-sm font-medium text-muted-foreground">Official stance</span>
+                        <Badge variant="secondary" className="capitalize">{bank.bias}</Badge>
                       </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-lg font-bold text-foreground">
-                          {timeframe === '6m' ? bank.projections.month6.rate : bank.projections.month12.rate}%
-                        </span>
-                        <Badge variant="secondary">
-                          {timeframe === '6m' ? bank.projections.month6.probability : bank.projections.month12.probability}% confidence
-                        </Badge>
-                      </div>
+                      <p className="text-xs text-muted-foreground leading-relaxed">{bank.rateLabel}. {bank.guidance}</p>
                     </div>
 
                     <div className="border-t border-border pt-3">
@@ -590,29 +275,13 @@ const CentralBankRates = () => {
                     </div>
 
 
-                    <div className="border-t border-border pt-3">
-                      <h4 className="text-sm font-medium text-muted-foreground mb-2 flex items-center gap-1">
-                        <AlertCircle className="h-3 w-3" />
-                        Trading Insights: {bank.currency}
-                      </h4>
-                      <div className="space-y-2 text-xs">
-                        <div>
-                          <p className="text-green-400 font-medium mb-1">Bullish Factors:</p>
-                          <ul className="space-y-0.5 text-muted-foreground">
-                            {bank.tradingInsights.bullishFactors.map((factor, idx) => (
-                              <li key={idx}>• {factor}</li>
-                            ))}
-                          </ul>
-                        </div>
-                        <div>
-                          <p className="text-red-400 font-medium mb-1">Bearish Factors:</p>
-                          <ul className="space-y-0.5 text-muted-foreground">
-                            {bank.tradingInsights.bearishFactors.map((factor, idx) => (
-                              <li key={idx}>• {factor}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      </div>
+                    <div className="border-t border-border pt-3 flex flex-wrap gap-3 text-xs">
+                      <a href={bank.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-blue-400 hover:underline">
+                        Official decisions <ExternalLink className="h-3 w-3" />
+                      </a>
+                      <a href={bank.calendarUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-blue-400 hover:underline">
+                        Meeting calendar <ExternalLink className="h-3 w-3" />
+                      </a>
                     </div>
                   </CardContent>
                 </Card>
@@ -681,7 +350,7 @@ const CentralBankRates = () => {
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2 text-xs text-muted-foreground">
                             <Calendar className="h-3 w-3" />
-                            Next Meeting: {new Date(bank.nextMeeting).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+                            Next Meeting: {bank.nextMeeting ? new Date(`${bank.nextMeeting}T12:00:00`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : (bank.nextMeetingNote ?? 'See official calendar')}
                           </div>
                           <a 
                             href={bank.latestMinutes.link}

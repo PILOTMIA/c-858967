@@ -10,7 +10,7 @@ const CentralBankRatesPage = () => {
       <div className="px-4 pt-12 pb-8 text-center">
         <h1 className="font-display-hero text-4xl sm:text-5xl font-bold text-foreground mb-3">Central Banking</h1>
         <p className="text-muted-foreground text-base sm:text-lg font-light max-w-2xl mx-auto">
-          Interest rate forecasts, meeting minutes, and central bank news — all in one place.
+          Official policy rates, latest decisions, and central bank news — all in one place.
         </p>
       </div>
 
