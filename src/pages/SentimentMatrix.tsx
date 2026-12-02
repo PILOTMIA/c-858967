@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RefreshCw, Compass, Radar as RadarIcon, LayoutGrid, TrendingUp, TrendingDown } from "lucide-react";
 import { useLatestCOT } from "@/hooks/useLatestCOT";
@@ -88,6 +88,19 @@ const SentimentMatrix = () => {
   const [loading, setLoading] = useState(true);
   const [updated, setUpdated] = useState<Date | null>(null);
   const [filter, setFilter] = useState<Filter>("All");
+  const [selectedPair, setSelectedPair] = useState<string | null>(null);
+  const plotRef = useRef<HTMLDivElement>(null);
+  const [plotSize, setPlotSize] = useState({ width: 800, height: 480 });
+
+  useEffect(() => {
+    const plot = plotRef.current;
+    if (!plot) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setPlotSize({ width: entry.contentRect.width, height: entry.contentRect.height });
+    });
+    observer.observe(plot);
+    return () => observer.disconnect();
+  }, []);
   const { data: latestCot, refetch: refetchCot } = useLatestCOT();
 
   useEffect(() => {
@@ -199,27 +212,37 @@ const SentimentMatrix = () => {
   const ranked = [...filtered].sort((a, b) => b.conviction - a.conviction);
   const maxAbs = Math.max(6, ...ranked.map(r => Math.abs(r.conviction)));
 
-  // Positions for the radar (in %) with a simple label-collision offset.
+  // Place labels in screen-space, keeping the observed point coordinates unchanged.
   const { radarPoints, yMax } = useMemo(() => {
-    const maxAbs = Math.max(1, ...filtered.map(r => Math.abs(r.dailyPct)));
-    const yScale = Math.ceil(maxAbs * 1.1); // symmetric ±yScale
-    const items = filtered.map(r => {
-      const x = ((r.conviction + 6) / 12) * 100;
-      const clamped = Math.max(-yScale, Math.min(yScale, r.dailyPct));
-      const y = 50 - (clamped / yScale) * 45; // 5..95%
-      return { ...r, x, y };
-    });
-    items.sort((a, b) => a.x - b.x);
-    const bucket: Record<number, number> = {};
-    const positioned = items.map(it => {
-      const key = Math.round(it.x / 7);
-      bucket[key] = (bucket[key] ?? 0) + 1;
-      const stack = bucket[key] - 1;
-      const labelOffsetY = stack === 0 ? -16 : stack % 2 === 1 ? 16 + Math.floor(stack / 2) * 16 : -(16 + Math.floor(stack / 2) * 16);
-      return { ...it, labelOffsetY };
+    const yScale = Math.ceil(Math.max(1, ...filtered.map(r => Math.abs(r.dailyPct))) * 1.1);
+    const width = Math.max(1, plotSize.width);
+    const height = Math.max(1, plotSize.height);
+    const points = filtered.map(r => ({
+      ...r,
+      x: 6 + ((r.conviction + 6) / 12) * 88,
+      y: 50 - (Math.max(-yScale, Math.min(yScale, r.dailyPct)) / yScale) * 38,
+    }));
+    const boxes: { x: number; y: number }[] = [];
+    const positioned = points.map(point => {
+      const px = point.x / 100 * width;
+      const py = point.y / 100 * height;
+      let best = { x: px, y: py - 25, score: Infinity };
+      for (const radius of [25, 45, 65, 85, 105, 125, 145]) {
+        for (const [dx, dy] of [[0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1], [1, 0], [-1, 0]]) {
+          const x = Math.max(35, Math.min(width - 35, px + dx * radius));
+          const y = Math.max(38, Math.min(height - 38, py + dy * radius));
+          const overlaps = boxes.filter(box => Math.abs(box.x - x) < 72 && Math.abs(box.y - y) < 24).length;
+          const coversPoint = points.some(other => Math.abs(other.x / 100 * width - x) < 40 && Math.abs(other.y / 100 * height - y) < 17);
+          const score = overlaps * 10000 + (coversPoint ? 1000 : 0) + Math.hypot(x - px, y - py);
+          if (score < best.score) best = { x, y, score };
+        }
+      }
+      boxes.push(best);
+      return { ...point, labelX: best.x / width * 100, labelY: best.y / height * 100 };
     });
     return { radarPoints: positioned, yMax: yScale };
-  }, [filtered]);
+  }, [filtered, plotSize]);
+  const selected = filtered.find(row => row.pair === selectedPair);
 
 
   return (
@@ -297,167 +320,99 @@ const SentimentMatrix = () => {
           </span>
         </div>
 
-        {/* Contrarian Radar - custom SVG/HTML */}
-        <section
-          className="rounded-2xl border border-border p-3 sm:p-6 shadow-2xl relative overflow-hidden"
-          style={{
-            background:
-              "radial-gradient(circle at 20% 15%, hsl(var(--primary) / 0.12), transparent 55%), radial-gradient(circle at 85% 85%, hsl(0 84% 60% / 0.10), transparent 55%), hsl(var(--card))",
-          }}
-        >
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-3 mb-4 sm:mb-6">
+        {/* Contrarian Radar */}
+        <section aria-label="Contrarian Radar" className="border-y border-border py-6 sm:py-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
             <div>
-              <h2 className="text-lg sm:text-2xl font-semibold text-foreground flex items-center gap-2">
-                <span className="w-2.5 h-2.5 bg-primary rounded-full animate-pulse shadow-[0_0_12px_hsl(var(--primary))]" />
-                Contrarian Radar
+              <h2 className="text-xl sm:text-2xl font-semibold text-foreground flex items-center gap-2">
+                <Compass className="h-5 w-5 text-primary" /> Contrarian Radar
               </h2>
-              <p className="text-[10px] sm:text-xs text-muted-foreground mt-1 uppercase tracking-widest font-mono">
-                COT Conviction · 5-Day Price Momentum
-              </p>
+              <p className="text-sm text-muted-foreground mt-1">COT conviction · Price momentum</p>
             </div>
-            <div className="flex gap-3 sm:gap-4 text-[10px] sm:text-[11px] uppercase font-mono tracking-widest text-muted-foreground">
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-emerald-500 rounded-full shadow-[0_0_8px_rgba(16,185,129,0.6)]" /> Bullish</span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-rose-500 rounded-full shadow-[0_0_8px_rgba(244,63,94,0.6)]" /> Bearish</span>
+            <div className="flex gap-4 text-xs text-foreground">
+              <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 bg-success rounded-full" /> Price rising</span>
+              <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 bg-destructive rounded-full" /> Price falling</span>
             </div>
           </div>
-
-          {/* Plot area — axis gutter is inside the section so nothing overflows */}
-          <div className="pl-9 sm:pl-11 pr-1">
-            <div className="relative h-[340px] sm:h-[440px] lg:h-[520px] w-full border-l border-b border-border">
-            {/* Quadrant labels */}
-            <div className="absolute top-2 left-2 text-[8px] sm:text-[11px] font-bold text-emerald-500 uppercase tracking-widest font-mono">Bullish · Unexpected</div>
-            <div className="absolute top-2 right-2 text-[8px] sm:text-[11px] font-bold text-emerald-500/60 uppercase tracking-widest font-mono">Bullish · Expected</div>
-            <div className="absolute bottom-2 left-2 text-[8px] sm:text-[11px] font-bold text-destructive uppercase tracking-widest font-mono">Bearish · Expected</div>
-            <div className="absolute bottom-2 right-2 text-[8px] sm:text-[11px] font-bold text-rose-500 uppercase tracking-widest font-mono">Bearish · Unexpected</div>
-
-            {/* Quadrant tints */}
-            <div className="absolute top-0 left-0 w-1/2 h-1/2 bg-emerald-500/[0.03]" />
-            <div className="absolute bottom-0 right-0 w-1/2 h-1/2 bg-rose-500/[0.03]" />
-
-            {/* Crosshair */}
-            <div className="absolute top-1/2 left-0 w-full h-px bg-foreground/20" />
-            <div className="absolute left-1/2 top-0 h-full w-px bg-foreground/20" />
-
-            {/* Faint grid */}
-            {[25, 75].map(p => (
-              <div key={`h${p}`} className="absolute left-0 w-full h-px bg-border/40" style={{ top: `${p}%` }} />
-            ))}
-            {[25, 75].map(p => (
-              <div key={`v${p}`} className="absolute top-0 h-full w-px bg-border/40" style={{ left: `${p}%` }} />
-            ))}
-
-            {/* Y axis ticks */}
-            <div className="absolute -left-9 sm:-left-11 top-[3%] text-[9px] sm:text-[11px] font-mono text-muted-foreground">+{yMax}%</div>
-            <div className="absolute -left-9 sm:-left-11 top-[50%] -translate-y-1/2 text-[9px] sm:text-[11px] font-mono text-muted-foreground">0%</div>
-            <div className="absolute -left-9 sm:-left-11 bottom-[3%] text-[9px] sm:text-[11px] font-mono text-muted-foreground">-{yMax}%</div>
-
-            {/* Data points */}
-            {radarPoints.map(pt => {
-              const priceUp = pt.dailyPct >= 0;
-              const strong = Math.abs(pt.conviction) >= 3;
-              return (
-                <div
-                  key={pt.pair}
-                  className="absolute group z-10"
-                  style={{ left: `${pt.x}%`, top: `${pt.y}%`, transform: "translate(-50%, -50%)" }}
-                >
-                  <div
-                    className={`rounded-full transition-transform group-hover:scale-150 ring-2 ${
-                      strong ? "w-3.5 h-3.5 sm:w-4 sm:h-4" : "w-2.5 h-2.5 sm:w-3 sm:h-3"
-                    } ${
-                      priceUp
-                        ? "bg-emerald-500 ring-emerald-500/20 shadow-[0_0_20px_rgba(16,185,129,0.7)]"
-                        : "bg-rose-500 ring-rose-500/20 shadow-[0_0_20px_rgba(244,63,94,0.7)]"
-                    }`}
-                  />
-                  <span
-                    className={`absolute left-1/2 -translate-x-1/2 font-mono text-[9px] sm:text-[12px] font-semibold whitespace-nowrap pointer-events-none ${
-                      priceUp ? "text-emerald-300" : "text-rose-300"
-                    }`}
-                    style={{ top: pt.labelOffsetY }}
-                  >
+          <div className="pl-10 pr-1">
+            <div ref={plotRef} className="relative h-[600px] sm:h-[480px] w-full border border-border bg-card">
+              <div className="absolute inset-0 grid grid-cols-2 grid-rows-2 pointer-events-none">
+                <div className="bg-success/5" /><div />
+                <div /><div className="bg-destructive/5" />
+              </div>
+              <div className="absolute top-2 left-2 text-[11px] sm:text-xs text-foreground font-medium">Price ↑ · COT bearish</div>
+              <div className="absolute top-2 right-2 text-[11px] sm:text-xs text-foreground font-medium">Price ↑ · COT bullish</div>
+              <div className="absolute bottom-2 left-2 text-[11px] sm:text-xs text-foreground font-medium">Price ↓ · COT bearish</div>
+              <div className="absolute bottom-2 right-2 text-[11px] sm:text-xs text-foreground font-medium">Price ↓ · COT bullish</div>
+              <div className="absolute top-1/2 left-0 w-full h-px bg-muted-foreground/40" />
+              <div className="absolute left-1/2 top-0 h-full w-px bg-muted-foreground/40" />
+              {[25, 75].map(p => <div key={`h${p}`} className="absolute left-0 w-full h-px bg-border" style={{ top: `${p}%` }} />)}
+              {[25, 75].map(p => <div key={`v${p}`} className="absolute top-0 h-full w-px bg-border" style={{ left: `${p}%` }} />)}
+              <div className="absolute -left-10 top-[12%] -translate-y-1/2 text-xs font-mono text-foreground">+{yMax}%</div>
+              <div className="absolute -left-10 top-1/2 -translate-y-1/2 text-xs font-mono text-foreground">0%</div>
+              <div className="absolute -left-10 top-[88%] -translate-y-1/2 text-xs font-mono text-foreground">−{yMax}%</div>
+              <svg className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+                {radarPoints.map(pt => <line key={pt.pair} x1={`${pt.x}%`} y1={`${pt.y}%`} x2={`${pt.labelX}%`} y2={`${pt.labelY}%`} className="stroke-muted-foreground/50" strokeWidth="1" />)}
+              </svg>
+              {radarPoints.map(pt => (
+                <div key={pt.pair}>
+                  <span className={`absolute w-3 h-3 rounded-full border-2 border-card -translate-x-1/2 -translate-y-1/2 ${pt.dailyPct >= 0 ? "bg-success" : "bg-destructive"} ${selectedPair === pt.pair ? "ring-2 ring-foreground" : ""}`} style={{ left: `${pt.x}%`, top: `${pt.y}%` }} />
+                  <Button variant="ghost" size="sm" aria-label={`View ${pt.pair} radar details`} aria-pressed={selectedPair === pt.pair} onClick={() => setSelectedPair(pt.pair)}
+                    className={`absolute z-10 h-6 w-[68px] p-0 -translate-x-1/2 -translate-y-1/2 bg-card text-[11px] font-mono font-semibold border ${selectedPair === pt.pair ? "border-foreground text-foreground" : "border-transparent text-foreground hover:border-muted-foreground"}`}
+                    style={{ left: `${pt.labelX}%`, top: `${pt.labelY}%` }}
+                    title={`${pt.pair} · COT ${pt.conviction.toFixed(2)} · Momentum ${pt.dailyPct.toFixed(2)}%`}>
                     {pt.pair}
-                  </span>
-                  {/* Tooltip on hover */}
-                  <div className="absolute left-1/2 -translate-x-1/2 top-5 hidden group-hover:block z-20 whitespace-nowrap bg-popover border border-border rounded-md px-3 py-2 text-xs shadow-2xl">
-                    <div className="font-bold text-foreground">{pt.pair}</div>
-                    <div className="text-muted-foreground text-[10px] uppercase tracking-wider mt-0.5">{pt.quadrant}</div>
-                    <div className="font-mono mt-1">Conviction: <span className={pt.conviction >= 0 ? "text-emerald-400" : "text-rose-400"}>{pt.conviction >= 0 ? "+" : ""}{pt.conviction}</span></div>
-                    <div className="font-mono">5d Move: <span className={pt.dailyPct >= 0 ? "text-emerald-400" : "text-rose-400"}>{pt.dailyPct >= 0 ? "+" : ""}{pt.dailyPct}%</span></div>
-                  </div>
+                  </Button>
                 </div>
-              );
-            })}
+              ))}
             </div>
-
-            <div className="flex justify-between mt-3 sm:mt-4 text-[9px] sm:text-[11px] font-mono text-muted-foreground uppercase tracking-widest">
-              <span className="text-rose-500/70">-6 Bearish</span>
-              <span>0 Neutral</span>
-              <span className="text-emerald-500/70">+6 Bullish</span>
+            <div className="flex justify-between mt-3 text-xs font-mono">
+              <span className="text-destructive">−6 Bearish</span><span className="text-muted-foreground">0</span><span className="text-success">+6 Bullish</span>
             </div>
+            <div className="text-center text-xs text-muted-foreground mt-2">COT conviction</div>
+          </div>
+          <div aria-live="polite" className="mt-5 min-h-[76px] border-t border-border pt-4 flex flex-wrap gap-x-8 gap-y-2 items-center">
+            <span className="font-semibold text-foreground min-w-[90px]">{selected?.pair ?? "Price vs. COT"}</span>
+            {selected ? <>
+              <span className="text-sm text-muted-foreground">Conviction <span className={`font-mono font-semibold ${selected.conviction >= 0 ? "text-success" : "text-destructive"}`}>{selected.conviction > 0 ? "+" : ""}{selected.conviction.toFixed(2)}</span></span>
+              <span className="text-sm text-muted-foreground">Momentum <span className={`font-mono font-semibold ${selected.dailyPct >= 0 ? "text-success" : "text-destructive"}`}>{selected.dailyPct > 0 ? "+" : ""}{selected.dailyPct.toFixed(2)}%</span></span>
+              <span className="text-sm text-foreground">{selected.quadrant}</span>
+            </> : <span className="text-sm text-muted-foreground">Positioning bias is not an entry signal.</span>}
           </div>
         </section>
 
-
-
-
         {/* Consensus + Universe */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Consensus Ranking */}
-          <section className="rounded-xl border border-border bg-card p-6">
-            <div className="flex items-center gap-2 mb-6">
-              <RadarIcon className="w-4 h-4 text-primary" />
-              <h2 className="text-lg font-semibold text-foreground">Consensus Ranking</h2>
-              <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest ml-auto">
-                Institutional Bias
-              </span>
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+          <section aria-label="Consensus Ranking" className="py-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+              <h2 className="text-xl font-semibold text-foreground flex items-center gap-2"><RadarIcon className="w-5 h-5 text-primary" />Consensus Ranking</h2>
+              <span className="text-xs text-muted-foreground">Institutional bias</span>
             </div>
-
-            <div className="space-y-3 font-mono">
+            <div className="grid grid-cols-[22px_64px_minmax(0,1fr)_52px] sm:grid-cols-[28px_76px_minmax(0,1fr)_60px] gap-2 mb-3 text-[11px] text-muted-foreground">
+              <span>#</span><span>Market</span><div className="flex justify-between"><span>−6</span><span>0</span><span>+6</span></div><span className="text-right">Score</span>
+            </div>
+            <div className="space-y-1">
               {ranked.map((r, i) => {
-                const pct = Math.min(100, (Math.abs(r.conviction) / maxAbs) * 100);
+                const pct = Math.min(50, Math.abs(r.conviction) / maxAbs * 50);
                 const bullish = r.conviction >= 0;
                 return (
-                  <div key={r.pair} className="flex items-center gap-3 group">
-                    <span className="text-[10px] text-muted-foreground w-6 tabular-nums">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <span className="text-xs text-foreground w-16 font-semibold">{r.pair}</span>
-                    <div className="flex-1 h-4 bg-muted/40 rounded-sm overflow-hidden flex relative">
-                      <div className="absolute inset-y-0 left-1/2 w-px bg-border" />
-                      {bullish ? (
-                        <div className="ml-[50%] h-full flex">
-                          <div
-                            className="h-full bg-emerald-500 rounded-r-sm transition-all"
-                            style={{ width: `${pct}%`, boxShadow: pct > 60 ? "0 0 8px rgba(16,185,129,0.4)" : undefined }}
-                          />
-                        </div>
-                      ) : (
-                        <div className="mr-[50%] h-full flex justify-end w-1/2">
-                          <div
-                            className="h-full bg-rose-500 rounded-l-sm transition-all"
-                            style={{ width: `${pct}%`, boxShadow: pct > 60 ? "0 0 8px rgba(244,63,94,0.4)" : undefined }}
-                          />
-                        </div>
-                      )}
+                  <div key={r.pair} className="grid grid-cols-[22px_64px_minmax(0,1fr)_52px] sm:grid-cols-[28px_76px_minmax(0,1fr)_60px] items-center gap-2 min-h-[34px] py-1 border-b border-border/40">
+                    <span className="text-xs text-muted-foreground font-mono tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="text-xs sm:text-sm text-foreground font-mono font-semibold">{r.pair}</span>
+                    <div role="img" aria-label={`${r.pair} conviction ${r.conviction.toFixed(2)}`} className="relative h-5 bg-muted/50 rounded-sm">
+                      <div className={`absolute inset-y-0 rounded-sm ${bullish ? "bg-success" : "bg-destructive"}`} style={{ left: `${bullish ? 50 : 50 - pct}%`, width: `${pct}%` }} />
+                      <div className="absolute inset-y-0 left-1/2 w-px bg-muted-foreground/60" />
                     </div>
-                    <span className={`text-xs font-semibold w-14 text-right tabular-nums ${
-                      bullish ? "text-emerald-500" : "text-rose-500"
-                    }`}>
-                      {bullish ? "+" : ""}{r.conviction}
-                    </span>
+                    <span className={`text-xs sm:text-sm font-mono font-semibold text-right tabular-nums ${bullish ? "text-success" : "text-destructive"}`}>{bullish ? "+" : ""}{r.conviction.toFixed(2)}</span>
                   </div>
                 );
               })}
             </div>
-
-            {/* Legend */}
-            <div className="flex flex-wrap gap-3 mt-6 pt-4 border-t border-border text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-rose-500 rounded-sm" /> Bearish</span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-muted rounded-sm" /> Neutral</span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-emerald-500 rounded-sm" /> Bullish</span>
-              <span className="ml-auto">Strongest: <span className="text-emerald-500">{strongestBull?.pair}</span> · <span className="text-rose-500">{strongestBear?.pair}</span></span>
+            <div className="flex flex-wrap gap-4 mt-5 text-xs text-muted-foreground">
+              <span className="flex items-center gap-2"><span className="w-3 h-3 bg-destructive rounded-sm" />Bearish</span>
+              <span className="flex items-center gap-2"><span className="w-3 h-3 bg-success rounded-sm" />Bullish</span>
             </div>
+            <div className="mt-3 text-xs text-muted-foreground">Strongest: <span className="text-success font-semibold">{strongestBull?.pair}</span> · <span className="text-destructive font-semibold">{strongestBear?.pair}</span></div>
           </section>
 
           {/* Asset Universe Treemap */}
