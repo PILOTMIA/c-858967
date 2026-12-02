@@ -33,12 +33,11 @@ Deno.serve(async (req) => {
     try {
       let fredUrl = `https://api.stlouisfed.org/fred/series/observations?series_id=${seriesId}&api_key=${apiKey}&file_type=json&limit=${limit}&sort_order=desc`;
       if (units && units !== 'lin') fredUrl += `&units=${units}`;
-      console.log(`Fetching FRED: ${seriesId}, key length: ${apiKey.length}`);
+      console.log(`Fetching FRED: ${seriesId}`);
       const res = await fetch(fredUrl, { signal: AbortSignal.timeout(10000) });
       console.log(`FRED ${seriesId} response: ${res.status}`);
       if (!res.ok) {
-        const body = await res.text();
-        console.error(`FRED ${seriesId} error: ${body}`);
+        console.error(`FRED ${seriesId} request failed: HTTP ${res.status}`);
         results[seriesId] = { error: `HTTP ${res.status}`, observations: [] };
         return;
       }
@@ -47,8 +46,8 @@ Deno.serve(async (req) => {
         observations: (data.observations || []).filter((o: any) => o.value && o.value !== '.'),
         source: 'fred',
       };
-    } catch (e) {
-      console.error(`Error fetching ${seriesId}:`, e);
+    } catch {
+      console.error(`Error fetching FRED series ${seriesId}`);
       results[seriesId] = { error: 'fetch failed', observations: [] };
     }
   }));
