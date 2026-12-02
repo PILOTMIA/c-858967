@@ -8,6 +8,7 @@ import { computePairCall } from "@/lib/pairBias";
 import { pairSpotBias, alignedWeekday } from "@/lib/tradeTiming";
 import { useMarketRhythm, type RhythmRow } from "@/hooks/useMarketRhythm";
 import TradeTimingGuide from "@/components/TradeTimingGuide";
+import GoldFocusSetup from "@/components/GoldFocusSetup";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -203,6 +204,8 @@ const WeeklyPlaybook = () => {
           </div>
         </div>
       </Card>
+
+      <GoldFocusSetup />
 
       <section className="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]" aria-label="Weekly market intelligence">
         <Card className="border-border/60 bg-card/80 p-5">

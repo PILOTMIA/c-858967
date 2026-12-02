@@ -105,6 +105,12 @@ serve(async (req) => {
           const r = await fetchWithTimeout('https://api.gold-api.com/price/XAU');
           const d = r.ok ? await r.json() : null;
           if (typeof d?.price === 'number' && d.price > 0) return { rate: d.price, source: 'gold-api', asOf: d.updatedAt, kind: 'market' };
+        } catch { /* try observed gold futures */ }
+        try {
+          const r = await fetchWithTimeout('https://query1.finance.yahoo.com/v8/finance/chart/GC%3DF?range=5d&interval=1d', 6000);
+          const meta = r.ok ? (await r.json())?.chart?.result?.[0]?.meta : null;
+          const rate = Number(meta?.regularMarketPrice), time = Number(meta?.regularMarketTime);
+          if (rate > 0 && time > 0) return { rate, source: 'Yahoo Finance (COMEX gold futures)', asOf: new Date(time * 1000).toISOString(), kind: 'market' };
         } catch { /* unavailable rather than a token-price proxy */ }
         return null;
       }

@@ -53,3 +53,19 @@ test("USDCHF quote status: above 0.8400 invalidates, 0.8239 is 199 pips above su
   expect(describeUsdchfQuote(0.8239)).toContain("199 pips");
   expect(describeUsdchfQuote(0.8030)).toContain("first objective reached");
 });
+
+import { goldFocusSetup, assessGoldSellThesis } from "../src/lib/editorialSetup";
+test("gold focus is a sell-rallies thesis with no invented levels", () => {
+  expect(goldFocusSetup.bias).toBe("SELL_RALLIES");
+  expect(goldFocusSetup.levels).toBeNull();
+  expect(goldFocusSetup.confirmation).toBe("UNVERIFIED");
+});
+test("net-long gold COT conflicts with a sell thesis", () => {
+  const e = assessGoldSellThesis({ net: 101411, weekly: -1531, reportDate: "2026-11-24" }, undefined, undefined);
+  expect(e[0].status).toBe("conflicts");
+  expect(e[1].status).toBe("supports");
+});
+test("falling gold and a rising dollar support the sell thesis", () => {
+  const e = assessGoldSellThesis(undefined, { momentum20: -8.4, asOf: "2026-12-02" }, { momentum20: 2.96, asOf: "2026-12-02" });
+  expect(e.map(x => x.status)).toEqual(["unavailable", "unavailable", "supports", "supports"]);
+});
