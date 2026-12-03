@@ -17,9 +17,9 @@ const Metals = () => {
       <div className="hq-page space-y-8">
         <PageHeader eyebrow="Cross-asset desk" title="Metals & Commodities" subtitle="Gold pricing, rate correlation and verified institutional positioning across metals, energy and agriculture." actions={<div className="flex flex-wrap gap-2"><DataTrustBadge /><COTFreshnessBadge /><Badge className="gap-1 border border-primary/30 bg-primary/15 text-primary"><Sparkles className="h-3 w-3" /> Agriculture live</Badge></div>} />
         <GoldLivePrice />
+        <GoldCOTSummary />
         <InterestRatesModule />
         <GoldRateCorrelation />
-        <GoldCOTSummary />
         <AgricultureCOT />
         <COTGoldUsdComparison />
         <COTTradeMap />

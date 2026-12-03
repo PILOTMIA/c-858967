@@ -84,11 +84,15 @@ const GoldRateCorrelation = () => {
         </div>
 
         {/* Chart */}
-        <div className="h-80 rounded-lg border border-border bg-background p-3">
+        <div className={`${chartData.length < 2 && !isLoading ? "min-h-[12rem]" : "h-80"} rounded-lg border border-border bg-background p-3`}>
           {isLoading ? (
             <div className="flex h-full items-center justify-center text-muted-foreground text-sm">Loading correlation data...</div>
           ) : chartData.length < 2 ? (
-            <div className="flex h-full items-center justify-center p-5 text-center text-sm text-muted-foreground">Historical comparison unavailable: no matching observed gold and Treasury histories. No generated chart is shown.</div>
+            <div className="flex h-full flex-col items-center justify-center gap-2 p-5 text-center">
+              <p className="text-base font-semibold text-foreground">Chart paused until real data is available</p>
+              <p className="max-w-md text-sm text-foreground/80">This chart needs dated gold prices and dated US 10-year Treasury yields for the same days. The Treasury yield feed is currently unavailable, so no chart is drawn rather than showing estimated lines.</p>
+              <p className="text-xs text-muted-foreground">It will appear automatically once both feeds return matching dates.</p>
+            </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chartData}>
