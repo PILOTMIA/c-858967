@@ -80,16 +80,16 @@ const GoldCOTSummary = () => {
           <p className="rounded-xl border border-border bg-muted/30 p-4 text-sm text-foreground">No CFTC gold report is stored yet. Nothing is shown until a real report is available.</p>
         ) : (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="rounded-xl border border-success/30 bg-success/[0.07] p-5">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
+              <div className="rounded-xl border border-success/30 bg-success/[0.07] p-3 sm:p-5">
                 <p className="text-xs font-semibold uppercase tracking-wider text-foreground/80">Long</p>
-                <p className="mt-1 text-5xl font-bold font-mono text-success">{longPct.toFixed(1)}%</p>
-                <p className="mt-2 text-sm text-foreground/80">{num(latest.long_positions)} contracts <span className={`font-mono ${tone(latest.change_long)}`}>({signed(latest.change_long)})</span></p>
+                <p className="mt-1 text-3xl sm:text-5xl font-bold font-mono text-success">{longPct.toFixed(1)}%</p>
+                <p className="mt-2 text-xs sm:text-sm text-foreground/80">{num(latest.long_positions)} contracts <span className={`font-mono ${tone(latest.change_long)}`}>({signed(latest.change_long)})</span></p>
               </div>
-              <div className="rounded-xl border border-destructive/30 bg-destructive/[0.07] p-5">
+              <div className="rounded-xl border border-destructive/30 bg-destructive/[0.07] p-3 sm:p-5">
                 <p className="text-xs font-semibold uppercase tracking-wider text-foreground/80">Short</p>
-                <p className="mt-1 text-5xl font-bold font-mono text-destructive">{shortPct!.toFixed(1)}%</p>
-                <p className="mt-2 text-sm text-foreground/80">{num(latest.short_positions)} contracts <span className={`font-mono ${tone(latest.change_short == null ? null : -latest.change_short)}`}>({signed(latest.change_short)})</span></p>
+                <p className="mt-1 text-3xl sm:text-5xl font-bold font-mono text-destructive">{shortPct!.toFixed(1)}%</p>
+                <p className="mt-2 text-xs sm:text-sm text-foreground/80">{num(latest.short_positions)} contracts <span className={`font-mono ${tone(latest.change_short == null ? null : -latest.change_short)}`}>({signed(latest.change_short)})</span></p>
               </div>
             </div>
             <div className="h-3 rounded-full overflow-hidden flex" aria-hidden>
@@ -102,13 +102,13 @@ const GoldCOTSummary = () => {
             </p>
 
             {trend.length > 1 && (
-              <div className="rounded-xl border border-border bg-background/60 p-4">
+              <div className="rounded-xl border border-border bg-background/60 p-3 sm:p-4">
                 <h3 className="text-sm font-semibold text-foreground mb-3">Long percentage trend — last {trend.length} reports</h3>
-                <div className="h-[220px]">
+                <div className="h-[200px] sm:h-[240px]">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={trend} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
+                    <LineChart data={trend} margin={{ top: 5, right: 8, left: -18, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                      <XAxis dataKey="label" tick={{ fill: "hsl(var(--foreground))", fontSize: 11 }} interval="preserveStartEnd" />
+                      <XAxis dataKey="label" tick={{ fill: "hsl(var(--foreground))", fontSize: 11 }} interval="preserveStartEnd" minTickGap={28} />
                       <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v) => `${v}%`} tick={{ fill: "hsl(var(--foreground))", fontSize: 11 }} />
                       <ReferenceLine y={50} stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" />
                       <Tooltip
@@ -123,7 +123,22 @@ const GoldCOTSummary = () => {
               </div>
             )}
 
-            <div className="rounded-xl border border-border overflow-x-auto">
+            <ul className="space-y-2 sm:hidden" aria-label="Weekly gold positioning history">
+              {table.map((r) => (
+                <li key={r.report_date} className="rounded-xl border border-border bg-background/60 p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-foreground">{dateLabel(r.report_date, true)}</span>
+                    <span className={`font-mono text-sm font-semibold ${r.longPct != null && r.longPct >= 50 ? "text-success" : "text-destructive"}`}>{r.longPct == null ? "—" : `${r.longPct.toFixed(1)}% long`}</span>
+                  </div>
+                  <dl className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                    <div><dt className="text-muted-foreground">Long</dt><dd className="font-mono text-foreground">{num(r.long_positions)}</dd><dd className={`font-mono ${tone(r.change_long)}`}>{signed(r.change_long)}</dd></div>
+                    <div><dt className="text-muted-foreground">Short</dt><dd className="font-mono text-foreground">{num(r.short_positions)}</dd><dd className={`font-mono ${tone(r.change_short == null ? null : -r.change_short)}`}>{signed(r.change_short)}</dd></div>
+                    <div className="text-right"><dt className="text-muted-foreground">Net</dt><dd className={`font-mono font-semibold ${tone(r.net_position)}`}>{signed(r.net_position)}</dd><dd className={`font-mono ${tone(r.netChange)}`}>{signed(r.netChange)}</dd></div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden sm:block rounded-xl border border-border overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm">
                 <thead className="bg-muted/40 text-xs uppercase tracking-wider text-foreground/80">
                   <tr>
