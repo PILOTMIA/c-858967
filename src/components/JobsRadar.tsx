@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, LineChart, Line } from 'recharts';
-import { TrendingUp, TrendingDown, Minus, Users, Briefcase, Activity } from "lucide-react";
+import { TrendingUp, TrendingDown, Minus, Users, Briefcase, Activity, Globe2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 interface JobsEntry {
@@ -137,7 +137,7 @@ const JobsRadar = () => {
 
   return (
     <div className="space-y-6 p-4">
-      {entries.length === 0 && <p className="text-sm text-warning">International unemployment and wage comparisons are unavailable; no cached estimates are shown.</p>}
+      {entries.length === 0 && <p className="text-sm text-warning rounded-xl border border-warning/30 bg-warning/10 px-4 py-3">International unemployment and wage comparisons are unavailable; no cached estimates are shown.</p>}
       {nfpHistory.length === 0 && <p className="text-sm text-warning">The official payroll history is unavailable.</p>}
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -175,12 +175,12 @@ const JobsRadar = () => {
             </div>
           </div>
 
-          <div className="h-48">
+          <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={nfpHistory}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" strokeOpacity={0.5} />
+                <XAxis dataKey="month" stroke="hsl(var(--border))" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} fontSize={12} />
+                <YAxis stroke="hsl(var(--border))" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} fontSize={12} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: 'hsl(var(--card))',
@@ -189,13 +189,16 @@ const JobsRadar = () => {
                     fontSize: '12px',
                   }}
                   formatter={(v: number) => [`${v >= 0 ? '+' : ''}${v}K`, 'NFP']}
+                  cursor={{ fill: 'hsl(var(--muted) / 0.3)' }}
+                  labelStyle={{ color: 'hsl(var(--foreground))' }}
+                  itemStyle={{ color: 'hsl(var(--foreground))' }}
                 />
                 <Bar dataKey="value" radius={[6, 6, 0, 0]}>
                   {nfpHistory.map((entry, idx) => (
                     <Cell
                       key={idx}
                       fill={entry.value < 0 ? 'hsl(var(--destructive))' : idx === nfpHistory.length - 1 ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'}
-                      opacity={idx === nfpHistory.length - 1 || entry.value < 0 ? 1 : 0.4}
+                      opacity={idx === nfpHistory.length - 1 || entry.value < 0 ? 1 : 0.7}
                     />
                   ))}
                 </Bar>
@@ -213,12 +216,19 @@ const JobsRadar = () => {
         <div className="rounded-2xl border border-border/30 bg-card/30 backdrop-blur-sm p-5">
           <h3 className="font-bold text-foreground text-sm mb-1">Global Unemployment Rates (%)</h3>
           <p className="text-[10px] text-muted-foreground mb-3">Sources: FRED, BLS, Eurostat, ONS, ABS</p>
-          <div className="h-48">
+          {chartData.length === 0 ? (
+            <div className="h-56 flex flex-col items-center justify-center rounded-xl border border-dashed border-border/60 bg-muted/20 text-center px-6">
+              <Globe2 className="w-6 h-6 text-muted-foreground mb-2" />
+              <p className="text-sm font-medium text-foreground">Comparison data is unavailable right now</p>
+              <p className="text-xs text-muted-foreground mt-1">We only show official figures, so nothing is displayed until the sources respond.</p>
+            </div>
+          ) : (
+          <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={11} unit="%" domain={[0, 8]} />
-                <YAxis dataKey="name" type="category" stroke="hsl(var(--muted-foreground))" fontSize={11} width={40} />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" strokeOpacity={0.5} />
+                <XAxis type="number" stroke="hsl(var(--border))" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} fontSize={12} unit="%" domain={[0, 8]} />
+                <YAxis dataKey="name" type="category" stroke="hsl(var(--border))" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} fontSize={12} width={40} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: 'hsl(var(--card))',
@@ -227,6 +237,9 @@ const JobsRadar = () => {
                     fontSize: '12px',
                   }}
                   formatter={(v: number) => [`${v}%`, 'Unemployment']}
+                  cursor={{ fill: 'hsl(var(--muted) / 0.3)' }}
+                  labelStyle={{ color: 'hsl(var(--foreground))' }}
+                  itemStyle={{ color: 'hsl(var(--foreground))' }}
                 />
                 <Bar dataKey="rate" radius={[0, 6, 6, 0]}>
                   {chartData.map((entry, idx) => (
@@ -236,6 +249,7 @@ const JobsRadar = () => {
               </BarChart>
             </ResponsiveContainer>
           </div>
+          )}
         </div>
       </div>
 
