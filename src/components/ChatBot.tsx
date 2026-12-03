@@ -348,7 +348,7 @@ What specific aspect of trading would you like to discuss? Remember, successful 
 
   if (!isOpen) {
     return (
-      <div className="fixed bottom-4 left-4 z-50">
+      <div className="fixed bottom-4 left-4 lg:left-[88px] z-50">
         <Button
           onClick={() => setIsOpen(true)}
           className="bg-blue-600 hover:bg-blue-700 rounded-full p-4 shadow-lg"
@@ -360,7 +360,7 @@ What specific aspect of trading would you like to discuss? Remember, successful 
   }
 
   return (
-    <div className="fixed bottom-4 left-4 z-50 w-96 max-w-[calc(100vw-2rem)]">
+    <div className="fixed bottom-4 left-4 lg:left-[88px] z-50 w-96 max-w-[calc(100vw-2rem)]">
       <Card className="bg-gray-900 border-border shadow-xl">
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
