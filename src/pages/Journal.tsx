@@ -23,6 +23,8 @@ import {
   ShieldCheck,
   Sparkles,
   Target,
+  TrendingDown,
+  TrendingUp,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -72,6 +74,26 @@ const stageLabels = { planned: "Planned", open: "Open", closed: "Closed" } as co
 const selectCls = "h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20";
 const fieldCls = "block text-sm font-semibold text-foreground";
 const panelCls = "modern-surface rounded-2xl";
+const MARKET_GROUPS = [
+  { label: "Forex majors", options: ["EURUSD", "GBPUSD", "USDJPY", "USDCHF", "AUDUSD", "USDCAD", "NZDUSD"] },
+  { label: "Forex crosses", options: ["EURJPY", "GBPJPY", "AUDJPY", "NZDJPY", "EURGBP", "EURCHF", "EURAUD", "GBPAUD", "GBPCAD", "AUDCAD"] },
+  { label: "Metals and crypto", options: ["XAUUSD", "XAGUSD", "BTCUSD", "ETHUSD"] },
+  { label: "Indices and energy", options: ["SP500", "NAS100", "US30", "DXY", "USOIL", "UKOIL"] },
+] as const;
+const MARKET_OPTIONS: readonly string[] = MARKET_GROUPS.flatMap(group => [...group.options]);
+const TIMEFRAMES = [
+  { value: "1m", label: "1 minute" },
+  { value: "5m", label: "5 minutes" },
+  { value: "15m", label: "15 minutes" },
+  { value: "30m", label: "30 minutes" },
+  { value: "1h", label: "1 hour" },
+  { value: "2h", label: "2 hours" },
+  { value: "4h", label: "4 hours" },
+  { value: "1d", label: "Daily" },
+  { value: "1w", label: "Weekly" },
+  { value: "1M", label: "Monthly" },
+] as const;
+const normaliseMarket = (value: string) => value.toUpperCase().replace(/[\s/]/g, "").slice(0, 30);
 const FN_URL = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1`;
 
 async function callFunction(name: string, body: FormData, extra: Record<string, string> = {}) {
@@ -140,6 +162,7 @@ export default function Journal() {
   const [isSample, setIsSample] = useState(false);
   const [draft, setDraft] = useState<ChartDraft | null>(null);
   const [form, setForm] = useState<FormValues>(emptyForm);
+  const [marketMode, setMarketMode] = useState<"listed" | "custom">("listed");
   const [verified, setVerified] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState<"analyse" | "save" | "sample" | null>(null);
@@ -221,6 +244,7 @@ export default function Journal() {
     setIsSample(false);
     setDraft(null);
     setForm(emptyForm());
+    setMarketMode("listed");
     setVerified(false);
     setError("");
     setProviderDetails(null);
@@ -246,11 +270,13 @@ export default function Journal() {
   }
 
   function applyDraft(d: ChartDraft) {
+    const symbol = normaliseMarket(d.symbol || "");
     setDraft(d);
     setVerified(false);
+    setMarketMode(symbol && !MARKET_OPTIONS.includes(symbol) ? "custom" : "listed");
     setForm(f => ({
       ...f,
-      symbol: d.symbol || "",
+      symbol,
       timeframe: d.timeframe || "",
       direction: d.direction || "unknown",
       entry: d.entry == null ? "" : String(d.entry),
@@ -728,12 +754,42 @@ export default function Journal() {
                 <FormSection number="01" title="Market and setup" description="Identify what you are reviewing and the idea you want to remember.">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <label className={fieldCls}>Pair or market
-                      <Input className="mt-2 h-11" value={form.symbol} onChange={e => update("symbol", e.target.value)} placeholder="e.g. GBPUSD" maxLength={30} />
+                      <select
+                        aria-label="Pair or market"
+                        className={`${selectCls} mt-2`}
+                        value={marketMode === "custom" ? "__custom" : form.symbol}
+                        onChange={e => {
+                          if (e.target.value === "__custom") {
+                            setMarketMode("custom");
+                            update("symbol", "");
+                          } else {
+                            setMarketMode("listed");
+                            update("symbol", e.target.value);
+                          }
+                        }}
+                      >
+                        <option value="" disabled>Select a market</option>
+                        {MARKET_GROUPS.map(group => (
+                          <optgroup key={group.label} label={group.label}>
+                            {group.options.map(symbol => <option key={symbol} value={symbol}>{symbol}</option>)}
+                          </optgroup>
+                        ))}
+                        <option value="__custom">Other market…</option>
+                      </select>
                     </label>
                     <label className={fieldCls}>Timeframe
-                      <Input className="mt-2 h-11" value={form.timeframe} onChange={e => update("timeframe", e.target.value)} placeholder="e.g. 15m" maxLength={30} />
+                      <select aria-label="Timeframe" className={`${selectCls} mt-2`} value={form.timeframe} onChange={e => update("timeframe", e.target.value)}>
+                        <option value="" disabled>Select a timeframe</option>
+                        {TIMEFRAMES.map(timeframe => <option key={timeframe.value} value={timeframe.value}>{timeframe.label}</option>)}
+                        {form.timeframe && !TIMEFRAMES.some(timeframe => timeframe.value === form.timeframe) && <option value={form.timeframe}>{form.timeframe} · from chart</option>}
+                      </select>
                     </label>
                   </div>
+                  {marketMode === "custom" && (
+                    <label className={fieldCls}>Custom market name
+                      <Input className="mt-2 h-11" value={form.symbol} onChange={e => update("symbol", normaliseMarket(e.target.value))} placeholder="e.g. CADJPY" maxLength={30} autoFocus />
+                    </label>
+                  )}
                   <label className={fieldCls}>Setup name
                     <Input className="mt-2 h-11" value={form.setup} onChange={e => update("setup", e.target.value)} maxLength={100} placeholder="e.g. Asian range sweep" />
                   </label>
@@ -742,20 +798,16 @@ export default function Journal() {
                 <FormSection number="02" title="Your trade plan" description="Record only levels you can verify. Blank fields stay blank; nothing is inferred as a fill.">
                   <fieldset>
                     <legend className="text-sm font-semibold text-foreground">Trade direction</legend>
-                    <div className="mt-2 grid grid-cols-3 gap-2">
-                      {(["long", "short", "unknown"] as const).map(v => (
-                        <Button
-                          key={v}
-                          type="button"
-                          className="h-11"
-                          variant={form.direction === v ? "default" : "outline"}
-                          aria-pressed={form.direction === v}
-                          onClick={() => update("direction", v)}
-                        >
-                          {v === "unknown" ? "Not shown" : v === "long" ? "Long" : "Short"}
-                        </Button>
-                      ))}
+                    {form.direction !== "unknown" && <div className="mt-1 text-right"><button type="button" className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground" onClick={() => update("direction", "unknown")}>Clear selection</button></div>}
+                    <div className="mt-2 grid grid-cols-2 gap-3">
+                      <Button type="button" className="h-12 text-base" variant={form.direction === "long" ? "default" : "outline"} aria-pressed={form.direction === "long"} onClick={() => update("direction", "long")}>
+                        <TrendingUp className="mr-2 h-5 w-5" /> Long
+                      </Button>
+                      <Button type="button" className="h-12 text-base" variant={form.direction === "short" ? "default" : "outline"} aria-pressed={form.direction === "short"} onClick={() => update("direction", "short")}>
+                        <TrendingDown className="mr-2 h-5 w-5" /> Short
+                      </Button>
                     </div>
+                    <p className="mt-2 text-xs text-muted-foreground">Choose Long or Short only when it is shown or part of your plan.</p>
                   </fieldset>
                   <div className="grid gap-4 sm:grid-cols-3">
                     {([["entry", "Entry price"], ["stopLoss", "Stop loss"], ["takeProfit", "Take profit"]] as const).map(([k, label]) => (
