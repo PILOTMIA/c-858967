@@ -19,6 +19,7 @@ import EconomicRadar from "./pages/EconomicRadar";
 import EconomicCalendar from "./pages/EconomicCalendar";
 import News from "./pages/News";
 import Auth from "./pages/Auth";
+import PasswordRecovery from "./pages/PasswordRecovery";
 import Charts from "./pages/Charts";
 import RiskDisclaimer from "./pages/RiskDisclaimer";
 import Metals from "./pages/Metals";
@@ -86,6 +87,8 @@ const App = () => (
                 <Route path="/central-bank-rates" element={<PageTransition><CentralBankRates /></PageTransition>} />
                 <Route path="/profile" element={<PageTransition><Profile /></PageTransition>} />
                 <Route path="/auth" element={<PageTransition><Auth /></PageTransition>} />
+                <Route path="/forgot-password" element={<PasswordRecovery />} />
+                <Route path="/reset-password" element={<PasswordRecovery reset />} />
                 <Route path="/charts" element={<PageTransition><Charts /></PageTransition>} />
                 <Route path="/metals" element={<PageTransition><Metals /></PageTransition>} />
                 <Route path="/sentiment-matrix" element={<PageTransition><SentimentMatrix /></PageTransition>} />

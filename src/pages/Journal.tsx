@@ -501,6 +501,9 @@ export default function Journal() {
           <Button asChild size="lg" className="w-full">
             <Link to="/auth">Sign in to your journal</Link>
           </Button>
+          <Button asChild variant="link" className="w-full">
+            <Link to="/forgot-password">Forgot password?</Link>
+          </Button>
         </div>
       </main>
     );

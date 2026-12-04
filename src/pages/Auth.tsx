@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -101,6 +101,9 @@ const Auth = () => {
                 </div>
                 <Button type="submit" className="w-full bg-foreground text-background hover:bg-foreground/90 rounded-full h-11" disabled={isLoading}>
                   {isLoading ? 'Signing in...' : 'Sign In'}
+                </Button>
+                <Button asChild variant="link" className="w-full">
+                  <Link to="/forgot-password">Forgot password?</Link>
                 </Button>
               </form>
             </TabsContent>
