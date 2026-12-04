@@ -1,30 +1,90 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Archive, BookOpen, Download, ImagePlus, Loader2, Lock, RotateCcw, ScanLine, Search, Sparkles } from "lucide-react";
+import {
+  Archive,
+  BookOpen,
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  CircleDashed,
+  Download,
+  FileImage,
+  ImagePlus,
+  KeyRound,
+  Layers3,
+  Loader2,
+  Lock,
+  NotebookPen,
+  Plus,
+  RotateCcw,
+  ScanLine,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Target,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import SetupReviewPanel from "@/components/journal/SetupReviewPanel";
 import { plannedR, riskError, SAMPLE_DRAFT, tradeInputSchema, type ChartDraft, type TradeInput } from "@/lib/journal/chart";
 import { SETUP_FOCUS, REVIEW_DEFINITIONS, type ReviewParameters } from "@/lib/journal/setups";
 import { filterTrades, journalCsv, normaliseTrade, type JournalFilter, type JournalTrade, type TradeRow } from "@/lib/journal/records";
 
-type FormValues = { symbol: string; timeframe: string; direction: TradeInput["direction"]; entry: string; stopLoss: string; takeProfit: string; setup: string; session: TradeInput["session"]; stage: TradeInput["stage"]; tradeDate: string; notes: string; outcome: TradeInput["outcome"] };
-const emptyForm = (): FormValues => ({ symbol: "", timeframe: "", direction: "unknown", entry: "", stopLoss: "", takeProfit: "", setup: "", session: "Unknown", stage: "planned", tradeDate: "", notes: "", outcome: "not_recorded" });
+type FormValues = {
+  symbol: string;
+  timeframe: string;
+  direction: TradeInput["direction"];
+  entry: string;
+  stopLoss: string;
+  takeProfit: string;
+  setup: string;
+  session: TradeInput["session"];
+  stage: TradeInput["stage"];
+  tradeDate: string;
+  notes: string;
+  outcome: TradeInput["outcome"];
+};
+
+const emptyForm = (): FormValues => ({
+  symbol: "",
+  timeframe: "",
+  direction: "unknown",
+  entry: "",
+  stopLoss: "",
+  takeProfit: "",
+  setup: "",
+  session: "Unknown",
+  stage: "planned",
+  tradeDate: "",
+  notes: "",
+  outcome: "not_recorded",
+});
 const asNumber = (s: string) => (s.trim() === "" ? null : Number(s));
 const price = (n: number | null) => (n == null ? "—" : String(n));
 const outcomeLabels = { not_recorded: "Not recorded", win: "Win", loss: "Loss", breakeven: "Breakeven" } as const;
 const stageLabels = { planned: "Planned", open: "Open", closed: "Closed" } as const;
-const selectCls = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground";
+const selectCls = "h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20";
+const fieldCls = "block text-sm font-semibold text-foreground";
+const panelCls = "modern-surface rounded-2xl";
 const FN_URL = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1`;
 
 async function callFunction(name: string, body: FormData, extra: Record<string, string> = {}) {
   const { data } = await supabase.auth.getSession();
-  const res = await fetch(`${FN_URL}/${name}`, { method: "POST", body, headers: { ...extra, Authorization: `Bearer ${data.session?.access_token ?? ""}`, apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY } });
+  const res = await fetch(`${FN_URL}/${name}`, {
+    method: "POST",
+    body,
+    headers: {
+      ...extra,
+      Authorization: `Bearer ${data.session?.access_token ?? ""}`,
+      apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+    },
+  });
   const json = await res.json().catch(() => ({}));
   return { ok: res.ok, data: json };
 }
@@ -32,7 +92,43 @@ async function callFunction(name: string, body: FormData, extra: Record<string, 
 async function hasImageSignature(file: File) {
   const b = new Uint8Array(await file.slice(0, 12).arrayBuffer());
   const s = (a: number, z: number) => String.fromCharCode(...b.slice(a, z));
-  return (b[0] === 0x89 && s(1, 4) === "PNG") || (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) || (s(0, 4) === "RIFF" && s(8, 12) === "WEBP");
+  return (
+    (b[0] === 0x89 && s(1, 4) === "PNG") ||
+    (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) ||
+    (s(0, 4) === "RIFF" && s(8, 12) === "WEBP")
+  );
+}
+
+function StatCard({ icon, label, value, detail }: { icon: ReactNode; label: string; value: number; detail: string }) {
+  return (
+    <div className={`${panelCls} flex items-center gap-4 p-4 sm:p-5`}>
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
+        {icon}
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
+        <p className="mt-0.5 font-number text-2xl text-foreground">{value}</p>
+        <p className="truncate text-xs text-muted-foreground">{detail}</p>
+      </div>
+    </div>
+  );
+}
+
+function FormSection({ number, title, description, children }: { number: string; title: string; description: string; children: ReactNode }) {
+  return (
+    <section className="space-y-4">
+      <div className="flex items-start gap-3 border-b border-border/70 pb-3">
+        <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-secondary font-number text-[11px] text-secondary-foreground">
+          {number}
+        </span>
+        <div>
+          <h3 className="text-sm font-bold text-foreground">{title}</h3>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{description}</p>
+        </div>
+      </div>
+      {children}
+    </section>
+  );
 }
 
 export default function Journal() {
@@ -71,270 +167,827 @@ export default function Journal() {
     supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
     return () => sub.subscription.unsubscribe();
   }, []);
-  useEffect(() => () => { if (imageUrl.startsWith("blob:")) URL.revokeObjectURL(imageUrl); }, [imageUrl]);
+
+  useEffect(() => () => {
+    if (imageUrl.startsWith("blob:")) URL.revokeObjectURL(imageUrl);
+  }, [imageUrl]);
 
   const loadJournal = useCallback(async () => {
-    setLoading(true); setJournalError("");
-    const { data, error } = await supabase.from("trades").select("id, created_at, archived, record, image_key").order("created_at", { ascending: false }).limit(500);
-    if (error) setJournalError("Could not load your journal."); else setTrades((data as TradeRow[]).map(normaliseTrade));
+    setLoading(true);
+    setJournalError("");
+    const { data, error } = await supabase
+      .from("trades")
+      .select("id, created_at, archived, record, image_key")
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (error) setJournalError("Could not load your journal.");
+    else setTrades((data as TradeRow[]).map(normaliseTrade));
     setLoading(false);
   }, []);
-  useEffect(() => { if (userId) void loadJournal(); else setTrades([]); }, [userId, loadJournal]);
+
+  useEffect(() => {
+    if (userId) void loadJournal();
+    else setTrades([]);
+  }, [userId, loadJournal]);
 
   useEffect(() => {
     setSelectedImage("");
     if (!selected?.imageKey) return;
     let cancelled = false;
-    supabase.storage.from("chart-images").createSignedUrl(selected.imageKey, 300).then(({ data }) => { if (!cancelled && data) setSelectedImage(data.signedUrl); });
-    return () => { cancelled = true; };
+    supabase.storage.from("chart-images").createSignedUrl(selected.imageKey, 300).then(({ data }) => {
+      if (!cancelled && data) setSelectedImage(data.signedUrl);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [selected?.id, selected?.imageKey]);
 
-  function update<K extends keyof FormValues>(key: K, value: FormValues[K]) { setForm(f => ({ ...f, [key]: value })); setVerified(false); setError(""); }
-  function settingsChanged() { setDraft(null); setVerified(false); setError(""); }
-  function reset() { setFile(null); setImageUrl(""); setImageKey(null); setIsSample(false); setDraft(null); setForm(emptyForm()); setVerified(false); setError(""); setProviderDetails(null); }
+  function update<K extends keyof FormValues>(key: K, value: FormValues[K]) {
+    setForm(f => ({ ...f, [key]: value }));
+    setVerified(false);
+    setError("");
+  }
+
+  function settingsChanged() {
+    setDraft(null);
+    setVerified(false);
+    setError("");
+  }
+
+  function reset() {
+    setFile(null);
+    setImageUrl("");
+    setImageKey(null);
+    setIsSample(false);
+    setDraft(null);
+    setForm(emptyForm());
+    setVerified(false);
+    setError("");
+    setProviderDetails(null);
+  }
 
   async function pickFile(next: File) {
-    if (!["image/png", "image/jpeg", "image/webp"].includes(next.type)) { setError("Choose a PNG, JPG or WebP screenshot."); return false; }
-    if (next.size > 5 * 1024 * 1024) { setError("Choose an image smaller than 5 MB."); return false; }
-    if (!(await hasImageSignature(next))) { setError("This file is not a valid PNG, JPG or WebP image."); return false; }
-    reset(); setFile(next); setImageUrl(URL.createObjectURL(next)); return true;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(next.type)) {
+      setError("Choose a PNG, JPG or WebP screenshot.");
+      return false;
+    }
+    if (next.size > 5 * 1024 * 1024) {
+      setError("Choose an image smaller than 5 MB.");
+      return false;
+    }
+    if (!(await hasImageSignature(next))) {
+      setError("This file is not a valid PNG, JPG or WebP image.");
+      return false;
+    }
+    reset();
+    setFile(next);
+    setImageUrl(URL.createObjectURL(next));
+    return true;
   }
+
   function applyDraft(d: ChartDraft) {
-    setDraft(d); setVerified(false);
-    setForm(f => ({ ...f, symbol: d.symbol || "", timeframe: d.timeframe || "", direction: d.direction || "unknown", entry: d.entry == null ? "" : String(d.entry), stopLoss: d.stopLoss == null ? "" : String(d.stopLoss), takeProfit: d.takeProfit == null ? "" : String(d.takeProfit), setup: d.setup || "" }));
+    setDraft(d);
+    setVerified(false);
+    setForm(f => ({
+      ...f,
+      symbol: d.symbol || "",
+      timeframe: d.timeframe || "",
+      direction: d.direction || "unknown",
+      entry: d.entry == null ? "" : String(d.entry),
+      stopLoss: d.stopLoss == null ? "" : String(d.stopLoss),
+      takeProfit: d.takeProfit == null ? "" : String(d.takeProfit),
+      setup: d.setup || "",
+    }));
   }
+
   async function loadSample() {
     setBusy("sample");
     try {
-      const res = await fetch("/sample-chart.png"); if (!res.ok) throw new Error();
+      const res = await fetch("/sample-chart.png");
+      if (!res.ok) throw new Error();
       const f = new File([await res.blob()], "prepared-sample-chart.png", { type: "image/png" });
-      if (await pickFile(f)) { setIsSample(true); setFocus("auto"); setContext("Prepared sample chart"); setRules(""); applyDraft(SAMPLE_DRAFT); setForm(v => ({ ...v, session: "London" })); toast("Prepared sample loaded. These are example details, not a live AI reading."); }
-    } catch { setError("The sample chart could not be loaded."); }
+      if (await pickFile(f)) {
+        setIsSample(true);
+        setFocus("auto");
+        setContext("Prepared sample chart");
+        setRules("");
+        applyDraft(SAMPLE_DRAFT);
+        setForm(v => ({ ...v, session: "London" }));
+        toast("Prepared sample loaded. These are example details, not a live AI reading.");
+      }
+    } catch {
+      setError("The sample chart could not be loaded.");
+    }
     setBusy(null);
   }
+
   async function analyse() {
     if (!file || busy || !apiKey) return;
-    setBusy("analyse"); setError(""); setProviderDetails(null);
-    const body = new FormData(); body.append("image", file); body.append("focus", focus); body.append("context", context); body.append("rules", rules);
-    const { ok, data } = await callFunction("analyse-chart", body, { "x-claude-key": apiKey }).catch(() => ({ ok: false, data: { error: "Could not reach the analysis service." } }));
+    setBusy("analyse");
+    setError("");
+    setProviderDetails(null);
+    const body = new FormData();
+    body.append("image", file);
+    body.append("focus", focus);
+    body.append("context", context);
+    body.append("rules", rules);
+    const { ok, data } = await callFunction("analyse-chart", body, { "x-claude-key": apiKey }).catch(() => ({
+      ok: false,
+      data: { error: "Could not reach the analysis service." },
+    }));
     setBusy(null);
-    if (!ok) { setError(data.error || "The chart could not be read."); setProviderDetails(data); return; }
-    if (!data.draft?.isTradingChart) { setError(data.draft?.summary || "Try a screenshot with a financial price chart."); return; }
-    setIsSample(false); applyDraft(data.draft); setImageKey(data.imageKey);
+    if (!ok) {
+      setError(data.error || "The chart could not be read.");
+      setProviderDetails(data);
+      return;
+    }
+    if (!data.draft?.isTradingChart) {
+      setError(data.draft?.summary || "Try a screenshot with a financial price chart.");
+      return;
+    }
+    setIsSample(false);
+    applyDraft(data.draft);
+    setImageKey(data.imageKey);
     toast("Setup assessment ready. Check the evidence and trade details before saving.");
   }
+
   function recordInput(): TradeInput | null {
-    const parsed = tradeInputSchema.safeParse({ ...form, entry: asNumber(form.entry), stopLoss: asNumber(form.stopLoss), takeProfit: asNumber(form.takeProfit), verified, isSample, analysis: draft });
+    const parsed = tradeInputSchema.safeParse({
+      ...form,
+      entry: asNumber(form.entry),
+      stopLoss: asNumber(form.stopLoss),
+      takeProfit: asNumber(form.takeProfit),
+      verified,
+      isSample,
+      analysis: draft,
+    });
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
-      setError(issue?.path[0] === "verified" ? "Tick the confirmation box before saving." : ["entry", "stopLoss", "takeProfit"].includes(String(issue?.path[0])) ? "Prices must be positive numbers, or left blank if not shown." : issue?.message || "Please check the trade details.");
+      setError(
+        issue?.path[0] === "verified"
+          ? "Tick the confirmation box before saving."
+          : ["entry", "stopLoss", "takeProfit"].includes(String(issue?.path[0]))
+            ? "Prices must be positive numbers, or left blank if not shown."
+            : issue?.message || "Please check the trade details.",
+      );
       return null;
     }
-    const risk = riskError(parsed.data); if (risk) { setError(risk); return null; }
+    const risk = riskError(parsed.data);
+    if (risk) {
+      setError(risk);
+      return null;
+    }
     return parsed.data;
   }
-  function requestSave() { if (recordInput()) setConfirmOpen(true); }
+
+  function requestSave() {
+    if (recordInput()) setConfirmOpen(true);
+  }
+
   async function save() {
-    const record = recordInput(); if (!record || !file) return;
-    setConfirmOpen(false); setBusy("save"); setError("");
-    const body = new FormData(); body.append("record", JSON.stringify(record));
-    if (imageKey) body.append("imageKey", imageKey); else body.append("image", file);
-    const { ok, data } = await callFunction("save-trade", body).catch(() => ({ ok: false, data: { error: "Could not reach the journal." } }));
+    const record = recordInput();
+    if (!record || !file) return;
+    setConfirmOpen(false);
+    setBusy("save");
+    setError("");
+    const body = new FormData();
+    body.append("record", JSON.stringify(record));
+    if (imageKey) body.append("imageKey", imageKey);
+    else body.append("image", file);
+    const { ok, data } = await callFunction("save-trade", body).catch(() => ({
+      ok: false,
+      data: { error: "Could not reach the journal." },
+    }));
     setBusy(null);
-    if (!ok) { setError(data.error || "Could not save your review."); return; }
+    if (!ok) {
+      setError(data.error || "Could not save your review.");
+      return;
+    }
     const trade = normaliseTrade(data.trade);
-    setTrades(t => [trade, ...t]); reset(); setView("journal"); setArchived(false); setSelected(trade);
+    setTrades(t => [trade, ...t]);
+    reset();
+    setView("journal");
+    setArchived(false);
+    setSelected(trade);
     toast("Review saved to your private journal.");
   }
+
   async function toggleArchive(t: JournalTrade) {
     setArchiveBusy(true);
     const { error } = await supabase.from("trades").update({ archived: !t.archived }).eq("id", t.id);
     setArchiveBusy(false);
-    if (error) { toast.error("Could not update the review."); return; }
+    if (error) {
+      toast.error("Could not update the review.");
+      return;
+    }
     const updated = { ...t, archived: !t.archived };
-    setTrades(prev => prev.map(r => (r.id === t.id ? updated : r))); setSelected(updated);
+    setTrades(prev => prev.map(r => (r.id === t.id ? updated : r)));
+    setSelected(updated);
     toast(updated.archived ? "Review archived. You can restore it any time." : "Review restored.");
   }
+
   const filtered = useMemo(() => filterTrades(trades, { archived, filter, search }), [trades, archived, filter, search]);
+
   function exportCsv() {
     const url = URL.createObjectURL(new Blob([journalCsv(filtered)], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a"); a.href = url; a.download = "trading-journal.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "trading-journal.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  const rr = plannedR({ direction: form.direction, entry: asNumber(form.entry), stopLoss: asNumber(form.stopLoss), takeProfit: asNumber(form.takeProfit) });
 
-  if (userId === undefined) return <main className="container mx-auto px-4 py-16 flex justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></main>;
-  if (!userId) return (
-    <main className="container mx-auto max-w-lg px-4 py-16 text-center space-y-4">
-      <Lock className="mx-auto h-8 w-8 text-primary" />
-      <h1 className="text-2xl font-semibold text-foreground">Trading Journal</h1>
-      <p className="text-muted-foreground">Sign in to review charts and keep a private journal. Your trades and chart images are visible only to you.</p>
-      <Button asChild><Link to="/auth">Sign in</Link></Button>
-    </main>
-  );
+  const rr = plannedR({
+    direction: form.direction,
+    entry: asNumber(form.entry),
+    stopLoss: asNumber(form.stopLoss),
+    takeProfit: asNumber(form.takeProfit),
+  });
 
-  const activeCount = trades.filter(t => !t.archived).length;
-  return (
-    <main className="container mx-auto max-w-6xl px-4 py-8 space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs uppercase tracking-widest text-primary">Educational trading journal</p>
-          <h1 className="text-3xl font-semibold text-foreground">Trading Journal</h1>
-          <p className="text-muted-foreground">Capture the setup. Check the details. Keep the lesson. Not a signal service.</p>
+  if (userId === undefined) {
+    return (
+      <main className="container mx-auto flex justify-center px-4 py-16">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </main>
+    );
+  }
+
+  if (!userId) {
+    return (
+      <main className="container mx-auto max-w-lg px-4 py-16 text-center">
+        <div className={`${panelCls} space-y-5 p-8`}>
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <Lock className="h-7 w-7" />
+          </div>
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Private workspace</p>
+            <h1 className="text-3xl text-foreground">Trading Journal</h1>
+            <p className="leading-relaxed text-muted-foreground">
+              Sign in to review charts and keep a private journal. Your trades and chart images are visible only to you.
+            </p>
+          </div>
+          <Button asChild size="lg" className="w-full">
+            <Link to="/auth">Sign in to your journal</Link>
+          </Button>
         </div>
-        <div className="flex gap-2" role="tablist">
-          <Button variant={view === "review" ? "default" : "outline"} onClick={() => setView("review")}><ScanLine className="mr-2 h-4 w-4" />Chart review</Button>
-          <Button variant={view === "journal" ? "default" : "outline"} onClick={() => setView("journal")}><BookOpen className="mr-2 h-4 w-4" />My journal ({activeCount})</Button>
+      </main>
+    );
+  }
+
+  const activeTrades = trades.filter(t => !t.archived);
+  const activeCount = activeTrades.length;
+  const openCount = activeTrades.filter(t => t.stage === "open" && !t.isSample).length;
+  const sampleCount = activeTrades.filter(t => t.isSample).length;
+  const archivedCount = trades.length - activeCount;
+  const visibleCount = archived ? archivedCount : activeCount;
+
+  return (
+    <main className="relative mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-96 bg-gradient-to-b from-primary/10 via-primary/[0.025] to-transparent" />
+
+      <header className={`${panelCls} relative overflow-hidden p-5 sm:p-7`}>
+        <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
+        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-start gap-4">
+            <div className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-primary/25 bg-primary/10 text-primary sm:flex">
+              <NotebookPen className="h-7 w-7" />
+            </div>
+            <div>
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Private workspace</p>
+                <Badge variant="outline" className="gap-1 border-border/70 bg-background/50 text-[10px] text-muted-foreground">
+                  <ShieldCheck className="h-3 w-3 text-primary" /> Only you can see your records
+                </Badge>
+              </div>
+              <h1 className="font-display text-3xl tracking-tight text-foreground sm:text-4xl">Trading Journal</h1>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+                Capture the setup, check the details, and keep the lesson. Every review starts with your chart—not a trade signal.
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 rounded-xl border border-border/70 bg-background/70 p-1" role="tablist" aria-label="Journal views">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === "review"}
+              onClick={() => setView("review")}
+              className={`flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors ${view === "review" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
+            >
+              <ScanLine className="h-4 w-4" /> New review
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === "journal"}
+              onClick={() => setView("journal")}
+              className={`flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors ${view === "journal" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
+            >
+              <BookOpen className="h-4 w-4" /> My journal
+              <span className={`rounded-md px-1.5 py-0.5 font-number text-xs ${view === "journal" ? "bg-primary-foreground/15" : "bg-secondary"}`}>{activeCount}</span>
+            </button>
+          </div>
         </div>
       </header>
 
+      <section className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Journal summary">
+        <StatCard icon={<BookOpen className="h-5 w-5" />} label="Active" value={activeCount} detail="Saved reviews" />
+        <StatCard icon={<CircleDashed className="h-5 w-5" />} label="Open" value={openCount} detail="Real trade plans" />
+        <StatCard icon={<Sparkles className="h-5 w-5" />} label="Samples" value={sampleCount} detail="Practice reviews" />
+        <StatCard icon={<Archive className="h-5 w-5" />} label="Archived" value={archivedCount} detail="Restorable anytime" />
+      </section>
+
       {view === "review" ? (
-        <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-          <section className="space-y-4">
-            <div className="rounded-lg border border-border bg-card p-4 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-semibold text-foreground">Your chart {isSample && <Badge variant="outline" className="ml-2">Prepared sample</Badge>}</h2>
-                {file && <Button variant="ghost" size="sm" onClick={() => inputRef.current?.click()} disabled={!!busy}>Replace</Button>}
-              </div>
-              <div className="rounded-md border border-border p-3 space-y-2 text-sm">
-                <p className="font-medium text-foreground">Use my own key <span className="text-xs font-normal text-muted-foreground">(optional, for AI review)</span></p>
-                {apiKey ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-foreground">Key added for this tab.</span><Button size="sm" variant="outline" onClick={() => setApiKey("")}>Remove key</Button></div>
+        <>
+          <ol className={`${panelCls} mt-5 grid gap-2 p-3 sm:grid-cols-3`} aria-label="Review progress">
+            {[
+              { number: "1", title: "Add your chart", detail: file ? "Chart attached" : "Upload or use the sample", complete: !!file },
+              { number: "2", title: "Check the setup", detail: draft ? "Assessment ready" : "AI optional; manual works", complete: !!draft },
+              { number: "3", title: "Confirm and save", detail: verified ? "Details checked" : "Your confirmation required", complete: verified },
+            ].map(step => (
+              <li key={step.number} className={`flex items-center gap-3 rounded-xl px-3 py-3 ${step.complete ? "bg-primary/[0.07]" : ""}`}>
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border font-number text-xs ${step.complete ? "border-primary/30 bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground"}`}>
+                  {step.complete ? <Check className="h-4 w-4" /> : step.number}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-foreground">{step.title}</p>
+                  <p className="truncate text-xs text-muted-foreground">{step.detail}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1.12fr)_minmax(380px,0.88fr)]">
+            <div className="min-w-0 space-y-5">
+              <section className={`${panelCls} p-4 sm:p-6`} aria-labelledby="chart-heading">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Step 1</p>
+                    <h2 id="chart-heading" className="mt-1 text-xl text-foreground">Start with your chart</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">Add a screenshot, then review it yourself or request an AI assessment.</p>
+                  </div>
+                  {isSample && <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">Prepared sample</Badge>}
+                </div>
+
+                <input
+                  ref={inputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  hidden
+                  onChange={e => {
+                    const f = e.target.files?.[0];
+                    if (f) void pickFile(f);
+                    e.target.value = "";
+                  }}
+                  data-testid="chart-input"
+                />
+
+                {!file ? (
+                  <div
+                    className="group mt-5 rounded-2xl border border-dashed border-primary/30 bg-primary/[0.035] px-5 py-10 text-center transition-colors hover:border-primary/60 hover:bg-primary/[0.06] sm:py-12"
+                    onDragOver={e => e.preventDefault()}
+                    onDrop={e => {
+                      e.preventDefault();
+                      const f = e.dataTransfer.files[0];
+                      if (f) void pickFile(f);
+                    }}
+                  >
+                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/20 bg-card text-primary shadow-sm transition-transform group-hover:-translate-y-0.5">
+                      <ImagePlus className="h-7 w-7" />
+                    </div>
+                    <h3 className="mt-5 text-lg text-foreground">Drop your chart here</h3>
+                    <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-muted-foreground">
+                      Use a clear screenshot with visible prices and timeframe. PNG, JPG or WebP, up to 5 MB.
+                    </p>
+                    <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
+                      <Button size="lg" onClick={() => inputRef.current?.click()}>
+                        <ImagePlus className="mr-2 h-4 w-4" /> Choose a chart
+                      </Button>
+                      <Button size="lg" variant="outline" onClick={loadSample} disabled={!!busy}>
+                        {busy === "sample" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                        Try prepared sample
+                      </Button>
+                    </div>
+                    <p className="mt-4 text-xs text-muted-foreground">No AI key needed for the sample or manual journal entry.</p>
+                  </div>
                 ) : (
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <Input type="password" autoComplete="off" spellCheck={false} aria-label="Anthropic API key" placeholder="Paste your Anthropic API key" value={keyInput} maxLength={1000} onChange={e => setKeyInput(e.target.value)} />
-                    <Button variant="outline" onClick={() => { const k = keyInput.trim(); if (k.length < 15 || /\s/.test(k)) { toast.error("Paste a valid Anthropic API key."); return; } setApiKey(k); setKeyInput(""); }}>Use for this tab</Button>
+                  <div className="mt-5 space-y-4">
+                    <div className="overflow-hidden rounded-xl border border-border bg-background p-2">
+                      <img
+                        src={imageUrl}
+                        alt={isSample ? "Prepared illustrative GBPUSD 15-minute sample chart" : "Your uploaded chart"}
+                        className="max-h-[560px] w-full rounded-lg object-contain"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-3 rounded-xl border border-border/70 bg-background/50 p-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <FileImage className="h-5 w-5 shrink-0 text-primary" />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-foreground">{isSample ? "Prepared example chart" : file.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {isSample ? "Illustrative data · not a live market chart" : `${(file.size / 1024).toFixed(0)} KB · ready for your review`}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 flex-wrap gap-2">
+                        <Button variant="outline" size="sm" onClick={() => inputRef.current?.click()} disabled={!!busy}>Replace</Button>
+                        {!isSample && (
+                          <Button size="sm" onClick={analyse} disabled={!!busy || !apiKey} title={apiKey ? undefined : "Add your own Anthropic key to run an AI review"}>
+                            {busy === "analyse" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                            {busy === "analyse" ? "Reading chart…" : draft ? "Reassess setup" : "Analyse setup"}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 )}
-                <p className="text-xs text-muted-foreground">Your key stays in this tab and is only sent to Anthropic to run your review. Anthropic bills your account.</p>
-                {!apiKey && <p className="text-xs text-muted-foreground">Without a key, AI review is off. Get one from the <a className="text-primary underline" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer">Anthropic console</a>, try the prepared sample, or fill in the trade details yourself (manual entry).</p>}
-              </div>
-              <label className="block text-sm text-foreground">Review focus
-                <select className={selectCls} value={focus} onChange={e => { setFocus(e.target.value as ReviewParameters["focus"]); settingsChanged(); }} disabled={!!busy}>
-                  {SETUP_FOCUS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
-                </select>
-              </label>
-              <details className="text-sm">
-                <summary className="cursor-pointer text-primary">Add chart context and your rules (optional)</summary>
-                <div className="mt-2 space-y-2">
-                  <Textarea value={context} maxLength={1200} rows={2} placeholder="e.g. M15, London session; the shaded range is Asia." onChange={e => { setContext(e.target.value); settingsChanged(); }} aria-label="Chart context" />
-                  <Textarea value={rules} maxLength={2400} rows={3} placeholder="e.g. Require a sweep of the Asia low, then an M15 close above the prior swing." onChange={e => { setRules(e.target.value); settingsChanged(); }} aria-label="Your setup rules" />
-                  <p className="text-xs text-muted-foreground">These guide the assessment; they are not proof a condition is visible.</p>
-                </div>
-              </details>
-              <details className="text-sm">
-                <summary className="cursor-pointer text-primary">Review definitions</summary>
-                <div className="mt-2 space-y-2">{REVIEW_DEFINITIONS.map(d => <p key={d.title}><strong className="text-foreground">{d.title}: </strong><span className="text-muted-foreground">{d.text}</span></p>)}</div>
-              </details>
-              <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void pickFile(f); e.target.value = ""; }} data-testid="chart-input" />
-              {!file ? (
-                <div className="rounded-md border border-dashed border-border p-8 text-center space-y-3" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) void pickFile(f); }}>
-                  <p className="text-foreground">Drop a chart screenshot here, or choose one.</p>
-                  <p className="text-xs text-muted-foreground">PNG, JPG or WebP · up to 5 MB</p>
-                  <div className="flex flex-wrap justify-center gap-2">
-                    <Button onClick={() => inputRef.current?.click()}><ImagePlus className="mr-2 h-4 w-4" />Upload a chart</Button>
-                    <Button variant="outline" onClick={loadSample} disabled={!!busy}><Sparkles className="mr-2 h-4 w-4" />Try the prepared sample</Button>
+
+                <details className="group mt-5 overflow-hidden rounded-xl border border-border/70 bg-background/40">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4">
+                    <span className="flex items-center gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
+                        <KeyRound className="h-4 w-4" />
+                      </span>
+                      <span>
+                        <span className="block text-sm font-semibold text-foreground">Optional AI chart review</span>
+                        <span className="mt-0.5 block text-xs text-muted-foreground">Use your own Anthropic key for this tab only</span>
+                      </span>
+                    </span>
+                    <Badge variant="outline" className={apiKey ? "border-primary/30 text-primary" : "text-muted-foreground"}>
+                      {apiKey ? "Key added" : "Not connected"}
+                    </Badge>
+                  </summary>
+                  <div className="space-y-4 border-t border-border/70 p-4">
+                    {apiKey ? (
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/[0.06] p-3">
+                        <span className="flex items-center gap-2 text-sm text-foreground"><CheckCircle2 className="h-4 w-4 text-primary" /> Key added for this tab.</span>
+                        <Button size="sm" variant="outline" onClick={() => setApiKey("")}>Remove key</Button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <Input
+                          type="password"
+                          autoComplete="off"
+                          spellCheck={false}
+                          aria-label="Anthropic API key"
+                          placeholder="Paste your Anthropic API key"
+                          value={keyInput}
+                          maxLength={1000}
+                          onChange={e => setKeyInput(e.target.value)}
+                          className="h-11"
+                        />
+                        <Button
+                          variant="outline"
+                          className="h-11 shrink-0"
+                          onClick={() => {
+                            const k = keyInput.trim();
+                            if (k.length < 15 || /\s/.test(k)) {
+                              toast.error("Paste a valid Anthropic API key.");
+                              return;
+                            }
+                            setApiKey(k);
+                            setKeyInput("");
+                          }}
+                        >
+                          Use for this tab
+                        </Button>
+                      </div>
+                    )}
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      Your key stays in this tab and is only sent to Anthropic to run your review. Anthropic bills your account; the site owner pays nothing.
+                    </p>
+                    {!apiKey && (
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        AI review is off without a key. Get one from the <a className="text-primary underline underline-offset-2" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer">Anthropic console</a>, or continue with the prepared sample or manual entry.
+                      </p>
+                    )}
+                    <label className={fieldCls}>
+                      Review focus
+                      <select
+                        className={`${selectCls} mt-2`}
+                        value={focus}
+                        onChange={e => {
+                          setFocus(e.target.value as ReviewParameters["focus"]);
+                          settingsChanged();
+                        }}
+                        disabled={!!busy}
+                      >
+                        {SETUP_FOCUS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+                      </select>
+                    </label>
+                    <details className="rounded-lg border border-border/60 p-3 text-sm">
+                      <summary className="cursor-pointer font-semibold text-foreground">Add chart context and your rules <span className="font-normal text-muted-foreground">(optional)</span></summary>
+                      <div className="mt-3 space-y-3">
+                        <Textarea value={context} maxLength={1200} rows={2} placeholder="e.g. M15, London session; the shaded range is Asia." onChange={e => { setContext(e.target.value); settingsChanged(); }} aria-label="Chart context" />
+                        <Textarea value={rules} maxLength={2400} rows={3} placeholder="e.g. Require a sweep of the Asia low, then an M15 close above the prior swing." onChange={e => { setRules(e.target.value); settingsChanged(); }} aria-label="Your setup rules" />
+                        <p className="text-xs leading-relaxed text-muted-foreground">These guide the assessment; they are not proof a condition is visible.</p>
+                      </div>
+                    </details>
+                    <details className="rounded-lg border border-border/60 p-3 text-sm">
+                      <summary className="cursor-pointer font-semibold text-foreground">How the review labels evidence</summary>
+                      <div className="mt-3 space-y-2">
+                        {REVIEW_DEFINITIONS.map(d => (
+                          <p key={d.title} className="leading-relaxed"><strong className="text-foreground">{d.title}: </strong><span className="text-muted-foreground">{d.text}</span></p>
+                        ))}
+                      </div>
+                    </details>
                   </div>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <img src={imageUrl} alt={isSample ? "Prepared illustrative GBP/USD 15-minute sample chart" : "Your uploaded chart"} className="w-full rounded-md border border-border" />
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                    <span>{isSample ? "Prepared example · no live market data" : `${file.name} · ${(file.size / 1024).toFixed(0)} KB · sent for AI analysis only when you choose`}</span>
-                    {!isSample && <Button onClick={analyse} disabled={!!busy || !apiKey} title={apiKey ? undefined : "Add your own Anthropic key to run an AI review"}>{busy === "analyse" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}{busy === "analyse" ? "Reading chart…" : draft ? "Reassess setup" : "Analyse setup"}</Button>}
+                </details>
+              </section>
+
+              {draft && <SetupReviewPanel draft={draft} isSample={isSample} />}
+
+              {draft && (
+                <details className={`${panelCls} p-4 text-sm sm:p-5`}>
+                  <summary className="cursor-pointer font-semibold text-foreground">{isSample ? "Original example draft" : "Original AI draft"}</summary>
+                  <p className="mt-3 leading-relaxed text-foreground">{draft.summary}</p>
+                  <div className="mt-3 space-y-2">
+                    {draft.observations.map((o, i) => (
+                      <div key={i} className="flex flex-col gap-2 rounded-lg bg-background/50 p-3 sm:flex-row sm:items-start">
+                        <Badge variant="outline" className="w-fit shrink-0">{o.kind === "visible" ? "Visible" : o.kind === "interpretation" ? "Interpretation" : "Not shown"}</Badge>
+                        <span className="leading-relaxed text-muted-foreground">{o.text}</span>
+                      </div>
+                    ))}
                   </div>
-                </div>
+                </details>
               )}
             </div>
-            {draft && <SetupReviewPanel draft={draft} isSample={isSample} />}
-            {draft && (
-              <details className="rounded-lg border border-border bg-card p-4 text-sm">
-                <summary className="cursor-pointer font-medium text-foreground">{isSample ? "Original example draft" : "Original AI draft"}</summary>
-                <p className="mt-2 text-foreground">{draft.summary}</p>
-                {draft.observations.map((o, i) => <p key={i} className="mt-1"><Badge variant="outline" className="mr-2">{o.kind === "visible" ? "Visible" : o.kind === "interpretation" ? "Interpretation" : "Not shown"}</Badge><span className="text-muted-foreground">{o.text}</span></p>)}
-              </details>
-            )}
-          </section>
 
-          <section className="rounded-lg border border-border bg-card p-4 space-y-4" aria-labelledby="details-heading">
-            <h2 id="details-heading" className="font-semibold text-foreground">Trade details <span className="text-xs font-normal text-muted-foreground">Editable</span></h2>
-            <p className="text-sm text-muted-foreground">{draft ? "Check the draft and correct anything that needs it." : "Manual entry: upload your chart, then fill these in yourself. AI review is optional."}</p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-sm text-foreground">Pair or market<Input value={form.symbol} onChange={e => update("symbol", e.target.value)} placeholder="e.g. GBPUSD" maxLength={30} /></label>
-              <label className="text-sm text-foreground">Timeframe<Input value={form.timeframe} onChange={e => update("timeframe", e.target.value)} placeholder="e.g. 15m" maxLength={30} /></label>
-            </div>
-            <fieldset className="text-sm text-foreground"><legend>Your trade direction</legend>
-              <div className="mt-1 grid grid-cols-3 gap-2">{(["long", "short", "unknown"] as const).map(v => <Button key={v} type="button" variant={form.direction === v ? "default" : "outline"} aria-pressed={form.direction === v} onClick={() => update("direction", v)}>{v === "unknown" ? "Not shown" : v === "long" ? "Long" : "Short"}</Button>)}</div>
-            </fieldset>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {([["entry", "Entry price"], ["stopLoss", "Stop loss"], ["takeProfit", "Take profit"]] as const).map(([k, label]) => (
-                <label key={k} className="text-sm text-foreground">{label}<Input type="number" min="0" step="any" inputMode="decimal" value={form[k]} onChange={e => update(k, e.target.value)} placeholder="Not shown" /></label>
-              ))}
-            </div>
-            <p className="text-sm text-foreground">Planned risk / reward: <strong>{rr == null ? "—" : `1 : ${rr.toFixed(2)}`}</strong> <span className="text-xs text-muted-foreground">Based on your levels; does not confirm a fill or result.</span></p>
-            <label className="block text-sm text-foreground">Setup<Input value={form.setup} onChange={e => update("setup", e.target.value)} maxLength={100} placeholder="e.g. Asian range sweep" /></label>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-sm text-foreground">Session<select className={selectCls} value={form.session} onChange={e => update("session", e.target.value as FormValues["session"])}>{["Unknown", "Asia", "London", "New York", "Other"].map(s => <option key={s}>{s}</option>)}</select></label>
-              <label className="text-sm text-foreground">Trade stage<select className={selectCls} value={form.stage} onChange={e => update("stage", e.target.value as FormValues["stage"])}>{Object.entries(stageLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-            </div>
-            <label className="block text-sm text-foreground">Outcome (your own record)<select className={selectCls} value={form.outcome} onChange={e => update("outcome", e.target.value as FormValues["outcome"])}>{Object.entries(outcomeLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-            <label className="block text-sm text-foreground">Trade date (optional)<Input type="date" value={form.tradeDate} onChange={e => update("tradeDate", e.target.value)} /></label>
-            <label className="block text-sm text-foreground">Your review note (optional)<Textarea value={form.notes} onChange={e => update("notes", e.target.value)} rows={3} maxLength={5000} placeholder="Why this setup? What will you check next time?" /></label>
-            {error && <div role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-foreground">
-              {error}
-              {providerDetails?.code === "billing" && <a className="ml-1 text-primary underline" href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener noreferrer">Open Claude Billing</a>}
-              {providerDetails?.providerDetails && <details className="mt-1"><summary className="cursor-pointer text-xs">Technical details</summary><p className="text-xs">{providerDetails.providerDetails}</p>{providerDetails.requestId && <small>Reference: {providerDetails.requestId}</small>}</details>}
-            </div>}
-            <label className="flex items-start gap-2 text-sm text-foreground"><input type="checkbox" className="mt-1" checked={verified} onChange={e => setVerified(e.target.checked)} disabled={!file || !!busy} />I’ve checked these details against my chart.</label>
-            <Button className="w-full" onClick={requestSave} disabled={!file || !verified || !!busy}>{busy === "save" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <BookOpen className="mr-2 h-4 w-4" />}{busy === "save" ? "Saving…" : "Save to journal"}</Button>
-            <p className="text-center text-xs text-muted-foreground"><Lock className="mr-1 inline h-3 w-3" />Saved only after you confirm. Private to your account.</p>
-          </section>
-        </div>
+            <section className={`${panelCls} min-w-0 p-4 sm:p-6`} aria-labelledby="details-heading">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Steps 2 and 3</p>
+                  <h2 id="details-heading" className="mt-1 text-xl text-foreground">Make it your review</h2>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                    {draft ? "Check the draft and correct anything that needs it." : "Fill in the details yourself. AI review is always optional."}
+                  </p>
+                </div>
+                <Badge variant="outline" className="shrink-0 text-muted-foreground">Editable</Badge>
+              </div>
+
+              <div className="mt-6 space-y-7">
+                <FormSection number="01" title="Market and setup" description="Identify what you are reviewing and the idea you want to remember.">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className={fieldCls}>Pair or market
+                      <Input className="mt-2 h-11" value={form.symbol} onChange={e => update("symbol", e.target.value)} placeholder="e.g. GBPUSD" maxLength={30} />
+                    </label>
+                    <label className={fieldCls}>Timeframe
+                      <Input className="mt-2 h-11" value={form.timeframe} onChange={e => update("timeframe", e.target.value)} placeholder="e.g. 15m" maxLength={30} />
+                    </label>
+                  </div>
+                  <label className={fieldCls}>Setup name
+                    <Input className="mt-2 h-11" value={form.setup} onChange={e => update("setup", e.target.value)} maxLength={100} placeholder="e.g. Asian range sweep" />
+                  </label>
+                </FormSection>
+
+                <FormSection number="02" title="Your trade plan" description="Record only levels you can verify. Blank fields stay blank; nothing is inferred as a fill.">
+                  <fieldset>
+                    <legend className="text-sm font-semibold text-foreground">Trade direction</legend>
+                    <div className="mt-2 grid grid-cols-3 gap-2">
+                      {(["long", "short", "unknown"] as const).map(v => (
+                        <Button
+                          key={v}
+                          type="button"
+                          className="h-11"
+                          variant={form.direction === v ? "default" : "outline"}
+                          aria-pressed={form.direction === v}
+                          onClick={() => update("direction", v)}
+                        >
+                          {v === "unknown" ? "Not shown" : v === "long" ? "Long" : "Short"}
+                        </Button>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    {([["entry", "Entry price"], ["stopLoss", "Stop loss"], ["takeProfit", "Take profit"]] as const).map(([k, label]) => (
+                      <label key={k} className={fieldCls}>{label}
+                        <Input className="mt-2 h-11 font-number" type="number" min="0" step="any" inputMode="decimal" value={form[k]} onChange={e => update(k, e.target.value)} placeholder="Not shown" />
+                      </label>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/[0.055] p-4">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Target className="h-5 w-5" /></div>
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Planned reward to risk</p>
+                      <p className="mt-0.5 font-number text-xl text-foreground">{rr == null ? "—" : `1 : ${rr.toFixed(2)}`}</p>
+                      <p className="text-xs text-muted-foreground">Calculated from your levels, not a confirmed result.</p>
+                    </div>
+                  </div>
+                </FormSection>
+
+                <FormSection number="03" title="Journal context" description="Add the details that will make this review useful when you return to it.">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className={fieldCls}>Session
+                      <select className={`${selectCls} mt-2`} value={form.session} onChange={e => update("session", e.target.value as FormValues["session"])}>
+                        {["Unknown", "Asia", "London", "New York", "Other"].map(s => <option key={s}>{s}</option>)}
+                      </select>
+                    </label>
+                    <label className={fieldCls}>Trade stage
+                      <select className={`${selectCls} mt-2`} value={form.stage} onChange={e => update("stage", e.target.value as FormValues["stage"])}>
+                        {Object.entries(stageLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                      </select>
+                    </label>
+                    <label className={fieldCls}>Outcome <span className="font-normal text-muted-foreground">(your record)</span>
+                      <select className={`${selectCls} mt-2`} value={form.outcome} onChange={e => update("outcome", e.target.value as FormValues["outcome"])}>
+                        {Object.entries(outcomeLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                      </select>
+                    </label>
+                    <label className={fieldCls}>Trade date <span className="font-normal text-muted-foreground">(optional)</span>
+                      <Input className="mt-2 h-11" type="date" value={form.tradeDate} onChange={e => update("tradeDate", e.target.value)} />
+                    </label>
+                  </div>
+                  <label className={fieldCls}>Your review note <span className="font-normal text-muted-foreground">(optional)</span>
+                    <Textarea className="mt-2 min-h-28 leading-relaxed" value={form.notes} onChange={e => update("notes", e.target.value)} rows={4} maxLength={5000} placeholder="Why this setup? What will you check next time?" />
+                  </label>
+                </FormSection>
+              </div>
+
+              {error && (
+                <div role="alert" className="mt-6 rounded-xl border border-destructive/50 bg-destructive/10 p-4 text-sm leading-relaxed text-foreground">
+                  {error}
+                  {providerDetails?.code === "billing" && <a className="ml-1 text-primary underline" href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener noreferrer">Open Claude Billing</a>}
+                  {providerDetails?.providerDetails && (
+                    <details className="mt-2"><summary className="cursor-pointer text-xs">Technical details</summary><p className="mt-1 text-xs">{providerDetails.providerDetails}</p>{providerDetails.requestId && <small>Reference: {providerDetails.requestId}</small>}</details>
+                  )}
+                </div>
+              )}
+
+              <div className="mt-7 rounded-xl border border-border/70 bg-background/50 p-4">
+                <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-foreground">
+                  <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-primary" checked={verified} onChange={e => setVerified(e.target.checked)} disabled={!file || !!busy} />
+                  <span><strong>I’ve checked these details against my chart.</strong><span className="mt-1 block text-xs text-muted-foreground">Required before saving. You will see one final confirmation.</span></span>
+                </label>
+                <Button size="lg" className="mt-4 h-12 w-full" onClick={requestSave} disabled={!file || !verified || !!busy}>
+                  {busy === "save" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <BookOpen className="mr-2 h-4 w-4" />}
+                  {busy === "save" ? "Saving your review…" : "Review and save"}
+                </Button>
+                <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground"><Lock className="h-3 w-3" /> Private to your account. Never shared publicly.</p>
+              </div>
+            </section>
+          </div>
+        </>
       ) : (
-        <section className="rounded-lg border border-border bg-card p-4 space-y-4">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <div className="flex gap-2"><Button size="sm" variant={!archived ? "default" : "outline"} onClick={() => setArchived(false)}>Active</Button><Button size="sm" variant={archived ? "default" : "outline"} onClick={() => setArchived(true)}>Archived</Button></div>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <div className="relative"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input className="pl-9" aria-label="Search journal" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search reviews…" /></div>
-              <select aria-label="Filter reviews" className={selectCls + " sm:w-48"} value={filter} onChange={e => setFilter(e.target.value as JournalFilter)}>
-                <option value="all">All reviews</option><option value="planned">Planned · real</option><option value="open">Open · real</option><option value="closed">Closed · real</option><option value="sample">Samples only</option>
-              </select>
-              <Button variant="outline" onClick={exportCsv} disabled={!filtered.length}><Download className="mr-2 h-4 w-4" />CSV</Button>
+        <section className={`${panelCls} mt-5 overflow-hidden`} aria-labelledby="saved-reviews-heading">
+          <div className="border-b border-border/70 p-4 sm:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Your private library</p>
+                <h2 id="saved-reviews-heading" className="mt-1 text-xl text-foreground">Saved reviews</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Revisit the plan, the evidence, and the lesson—not just the outcome.</p>
+              </div>
+              <Button onClick={() => setView("review")}><Plus className="mr-2 h-4 w-4" /> New review</Button>
+            </div>
+
+            <div className="mt-6 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+              <div className="grid grid-cols-2 self-start rounded-xl border border-border/70 bg-background p-1">
+                <button type="button" onClick={() => setArchived(false)} className={`flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors ${!archived ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+                  Active <span className="font-number text-xs">{activeCount}</span>
+                </button>
+                <button type="button" onClick={() => setArchived(true)} className={`flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors ${archived ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+                  Archived <span className="font-number text-xs">{archivedCount}</span>
+                </button>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="relative min-w-0 sm:w-64">
+                  <Search className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
+                  <Input className="h-11 pl-9" aria-label="Search journal" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search market, setup, notes…" />
+                </div>
+                <select aria-label="Filter reviews" className={`${selectCls} sm:w-48`} value={filter} onChange={e => setFilter(e.target.value as JournalFilter)}>
+                  <option value="all">All reviews</option>
+                  <option value="planned">Planned · real</option>
+                  <option value="open">Open · real</option>
+                  <option value="closed">Closed · real</option>
+                  <option value="sample">Samples only</option>
+                </select>
+                <Button variant="outline" className="h-11" onClick={exportCsv} disabled={!filtered.length}><Download className="mr-2 h-4 w-4" /> Export CSV</Button>
+              </div>
             </div>
           </div>
-          {loading ? <p className="py-10 text-center text-muted-foreground">Opening your journal…</p>
-            : journalError ? <div className="py-10 text-center space-y-2"><p className="text-foreground">{journalError}</p><Button variant="outline" onClick={loadJournal}>Try again</Button></div>
-            : !filtered.length ? <p className="py-10 text-center text-muted-foreground">{search || filter !== "all" ? "No matching reviews. Try another search or clear your filters." : archived ? "No archived reviews." : "Save a checked chart review and it will appear here."}</p>
-            : <ul className="divide-y divide-border">{filtered.map(t => (
-                <li key={t.id}><button className="flex w-full flex-col gap-1 py-3 text-left sm:flex-row sm:items-center sm:justify-between" onClick={() => setSelected(t)}>
-                  <span><strong className="text-foreground">{t.symbol}</strong>{t.isSample && <Badge variant="outline" className="ml-2">Sample</Badge>}<span className="block text-sm text-muted-foreground">{t.setup || "No setup recorded"} · {t.timeframe || "—"}</span></span>
-                  <span className="flex flex-wrap gap-2 text-sm text-muted-foreground"><span>{t.direction === "unknown" ? "Not shown" : t.direction === "long" ? "Long" : "Short"}</span><Badge variant="secondary">{stageLabels[t.stage]}</Badge><span className="font-mono">{t.plannedR == null ? "—" : `1 : ${t.plannedR.toFixed(2)}`}</span><span>{new Date(t.createdAt).toLocaleDateString()}</span></span>
-                </button></li>))}</ul>}
-          <p className="text-xs text-muted-foreground">Plans and chart reviews are kept separate from verified trading performance.</p>
+
+          <div className="p-4 sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+              <span>{loading ? "Updating…" : `${filtered.length} of ${visibleCount} ${visibleCount === 1 ? "review" : "reviews"}`}</span>
+              <span className="hidden items-center gap-1.5 sm:flex"><ShieldCheck className="h-3.5 w-3.5 text-primary" /> Summary data only in CSV exports</span>
+            </div>
+
+            {loading ? (
+              <div className="flex flex-col items-center justify-center py-16 text-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /><p className="mt-3 text-sm text-muted-foreground">Opening your journal…</p></div>
+            ) : journalError ? (
+              <div className="py-16 text-center"><p className="text-foreground">{journalError}</p><Button className="mt-4" variant="outline" onClick={loadJournal}>Try again</Button></div>
+            ) : !filtered.length ? (
+              <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-background/40 px-5 py-14 text-center">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
+                  {search || filter !== "all" ? <Search className="h-6 w-6" /> : archived ? <Archive className="h-6 w-6" /> : <NotebookPen className="h-6 w-6" />}
+                </div>
+                <h3 className="mt-4 text-lg text-foreground">{search || filter !== "all" ? "No matching reviews" : archived ? "No archived reviews" : "Your journal is ready"}</h3>
+                <p className="mt-1 max-w-md text-sm leading-relaxed text-muted-foreground">
+                  {search || filter !== "all" ? "Try another search or choose a different filter." : archived ? "Archived reviews can be restored whenever you need them." : "Save your first checked chart review and it will appear here."}
+                </p>
+                {!archived && !search && filter === "all" && <Button className="mt-5" onClick={() => setView("review")}><Plus className="mr-2 h-4 w-4" /> Create your first review</Button>}
+              </div>
+            ) : (
+              <ul className="grid gap-4 md:grid-cols-2">
+                {filtered.map(t => (
+                  <li key={t.id}>
+                    <button
+                      className="group flex h-full w-full flex-col rounded-2xl border border-border/70 bg-background/45 p-5 text-left transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/[0.035] focus:outline-none focus:ring-2 focus:ring-primary"
+                      onClick={() => setSelected(t)}
+                      aria-label={`Open ${t.symbol} ${t.setup || "chart"} review`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <strong className="font-display text-xl tracking-tight text-foreground">{t.symbol}</strong>
+                            {t.isSample && <Badge variant="outline" className="border-primary/30 text-primary">Sample</Badge>}
+                          </div>
+                          <p className="mt-1 text-sm text-muted-foreground">{t.timeframe || "Timeframe not recorded"}</p>
+                        </div>
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors group-hover:border-primary/30 group-hover:bg-primary/10 group-hover:text-primary"><ChevronRight className="h-4 w-4" /></span>
+                      </div>
+
+                      <p className="mt-4 line-clamp-2 min-h-10 text-sm font-semibold leading-relaxed text-foreground">{t.setup || "No setup name recorded"}</p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Badge variant="outline" className="bg-card">{t.direction === "unknown" ? "Direction not shown" : t.direction === "long" ? "Long" : "Short"}</Badge>
+                        <Badge variant="secondary">{stageLabels[t.stage]}</Badge>
+                        {t.outcome !== "not_recorded" && <Badge variant="outline" className={t.outcome === "win" ? "border-success/30 text-success" : t.outcome === "loss" ? "border-destructive/30 text-destructive" : "text-muted-foreground"}>{outcomeLabels[t.outcome]}</Badge>}
+                      </div>
+
+                      <div className="mt-5 grid grid-cols-3 gap-3 border-t border-border/70 pt-4">
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Session</p>
+                          <p className="mt-1 truncate text-sm text-foreground">{t.session}</p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Planned R:R</p>
+                          <p className="mt-1 font-number text-sm text-foreground">{t.plannedR == null ? "—" : `1 : ${t.plannedR.toFixed(2)}`}</p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Recorded</p>
+                          <p className="mt-1 text-sm text-foreground">{new Date(t.createdAt).toLocaleDateString()}</p>
+                        </div>
+                      </div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-6 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><Layers3 className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Plans and chart reviews are educational records, kept separate from verified trading performance.</p>
+          </div>
         </section>
       )}
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Save this review?</DialogTitle></DialogHeader>
-          <p className="text-sm text-foreground">{form.symbol} · {form.timeframe} · {form.direction === "unknown" ? "direction not shown" : form.direction} · entry {form.entry || "—"}, stop {form.stopLoss || "—"}, target {form.takeProfit || "—"}</p>
-          <p className="text-sm text-muted-foreground">The trade details and chart image will be saved to your private journal. Planned levels do not record a fill or result.</p>
-          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setConfirmOpen(false)}>Go back</Button><Button onClick={save}>Confirm and save</Button></div>
+        <DialogContent className="rounded-2xl border-border/70 sm:max-w-lg">
+          <DialogHeader>
+            <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><CheckCircle2 className="h-5 w-5" /></div>
+            <DialogTitle className="text-xl">Save this review?</DialogTitle>
+            <DialogDescription className="leading-relaxed">One final check before it goes into your private journal.</DialogDescription>
+          </DialogHeader>
+          <div className="rounded-xl border border-border/70 bg-card p-4">
+            <p className="text-lg font-semibold text-foreground">{form.symbol || "Market not recorded"} <span className="font-normal text-muted-foreground">· {form.timeframe || "—"}</span></p>
+            <p className="mt-1 text-sm text-muted-foreground">{form.setup || "No setup name"} · {form.direction === "unknown" ? "direction not shown" : form.direction}</p>
+            <div className="mt-4 grid grid-cols-3 gap-3">
+              {[ ["Entry", form.entry], ["Stop", form.stopLoss], ["Target", form.takeProfit] ].map(([label, value]) => (
+                <div key={label}><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 font-number text-sm text-foreground">{value || "—"}</p></div>
+              ))}
+            </div>
+          </div>
+          <p className="text-sm leading-relaxed text-muted-foreground">The trade details and chart image will be saved privately. Planned levels do not record a fill or result.</p>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button variant="outline" onClick={() => setConfirmOpen(false)}>Go back</Button><Button onClick={save}><Check className="mr-2 h-4 w-4" /> Confirm and save</Button></div>
         </DialogContent>
       </Dialog>
 
       <Dialog open={!!selected} onOpenChange={o => !o && setSelected(null)}>
-        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+        <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto rounded-2xl border-border/70 p-4 sm:p-6">
           {selected && <>
-            <DialogHeader><DialogTitle>{selected.symbol} · {selected.timeframe || "—"}</DialogTitle></DialogHeader>
-            <div className="flex flex-wrap gap-2"><Badge>Confirmed by you</Badge>{selected.isSample && <Badge variant="outline">Sample chart · illustrative data</Badge>}{selected.archived && <Badge variant="secondary">Archived</Badge>}</div>
-            {selected.imageKey ? (selectedImage ? <img src={selectedImage} alt={`Saved ${selected.symbol} chart`} className="w-full rounded-md border border-border" /> : <p className="text-sm text-muted-foreground">Loading private chart…</p>) : <p className="text-sm text-muted-foreground">No chart image stored.</p>}
-            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-              {([["Direction", selected.direction === "unknown" ? "Not shown" : selected.direction], ["Entry", price(selected.entry)], ["Stop loss", price(selected.stopLoss)], ["Target", price(selected.takeProfit)], ["Planned R:R", selected.plannedR == null ? "—" : `1 : ${selected.plannedR.toFixed(2)}`], ["Stage", stageLabels[selected.stage]], ["Setup", selected.setup || "Not recorded"], ["Session", selected.session], ["Trade date", selected.tradeDate || "Not recorded"], ["Outcome", outcomeLabels[selected.outcome]]] as const).map(([l, v]) => <div key={l}><dt className="text-xs text-muted-foreground">{l}</dt><dd className="text-foreground">{v}</dd></div>)}
+            <DialogHeader className="pr-8">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary"><NotebookPen className="h-4 w-4" /> Saved chart review</div>
+              <DialogTitle className="pt-1 font-display text-2xl">{selected.symbol} <span className="font-normal text-muted-foreground">· {selected.timeframe || "—"}</span></DialogTitle>
+              <DialogDescription>{selected.setup || "No setup name recorded"}</DialogDescription>
+            </DialogHeader>
+            <div className="flex flex-wrap gap-2"><Badge className="gap-1"><CheckCircle2 className="h-3 w-3" /> Confirmed by you</Badge>{selected.isSample && <Badge variant="outline">Sample chart · illustrative data</Badge>}{selected.archived && <Badge variant="secondary">Archived</Badge>}</div>
+            {selected.imageKey ? (
+              selectedImage ? <div className="overflow-hidden rounded-xl border border-border bg-card p-2"><img src={selectedImage} alt={`Saved ${selected.symbol} chart`} className="max-h-[560px] w-full rounded-lg object-contain" /></div> : <p className="rounded-xl border border-border p-6 text-center text-sm text-muted-foreground">Loading private chart…</p>
+            ) : <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No chart image stored.</p>}
+            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 lg:grid-cols-5">
+              {([
+                ["Direction", selected.direction === "unknown" ? "Not shown" : selected.direction],
+                ["Entry", price(selected.entry)],
+                ["Stop loss", price(selected.stopLoss)],
+                ["Target", price(selected.takeProfit)],
+                ["Planned R:R", selected.plannedR == null ? "—" : `1 : ${selected.plannedR.toFixed(2)}`],
+                ["Stage", stageLabels[selected.stage]],
+                ["Setup", selected.setup || "Not recorded"],
+                ["Session", selected.session],
+                ["Trade date", selected.tradeDate || "Not recorded"],
+                ["Outcome", outcomeLabels[selected.outcome]],
+              ] as const).map(([l, v]) => (
+                <div key={l} className="rounded-xl border border-border/60 bg-card/60 p-3"><dt className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{l}</dt><dd className="mt-1 break-words font-semibold capitalize text-foreground">{v}</dd></div>
+              ))}
             </dl>
-            {selected.notes && <div><h3 className="text-sm font-medium text-foreground">Your review note</h3><p className="whitespace-pre-wrap text-sm text-foreground">{selected.notes}</p></div>}
+            {selected.notes && <div className="rounded-xl border border-border/70 bg-card/60 p-4"><h3 className="flex items-center gap-2 text-sm font-semibold text-foreground"><NotebookPen className="h-4 w-4 text-primary" /> Your review note</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground">{selected.notes}</p></div>}
             {selected.analysis && <SetupReviewPanel draft={selected.analysis} isSample={selected.isSample} />}
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <span className="text-xs text-muted-foreground">Recorded {new Date(selected.createdAt).toLocaleString()}</span>
+            <div className="flex flex-col gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" /> Recorded {new Date(selected.createdAt).toLocaleString()}</span>
               <Button variant="outline" onClick={() => toggleArchive(selected)} disabled={archiveBusy}>{selected.archived ? <RotateCcw className="mr-2 h-4 w-4" /> : <Archive className="mr-2 h-4 w-4" />}{selected.archived ? "Restore review" : "Archive review"}</Button>
             </div>
           </>}
