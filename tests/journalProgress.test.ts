@@ -8,13 +8,14 @@ describe("journal learning progress", () => {
     expect(tradeLearningXp(realReview)).toBe(100);
     expect(tradeLearningXp({ ...realReview, isSample: true })).toBe(25);
   });
-  test("a note earns 20 XP only when it contains at least 20 non-space characters", () => {
+  test("a note earns 20 XP only when it contains at least 20 characters after trimming", () => {
     expect(tradeLearningXp({ ...realReview, notes: "Too short" })).toBe(100);
     expect(tradeLearningXp({ ...realReview, notes: "Waited for a confirmed close." })).toBe(120);
   });
   test("a complete real trade plan earns 20 XP; a sample does not receive the plan bonus", () => {
     const plan = { ...realReview, entry: 100, stopLoss: 95, takeProfit: 115 };
     expect(tradeLearningXp(plan)).toBe(120);
+    expect(tradeLearningXp({ ...plan, direction: "unknown" })).toBe(100);
     expect(tradeLearningXp({ ...plan, isSample: true })).toBe(25);
   });
   test("archived reviews earn no XP and do not unlock achievements", () => {

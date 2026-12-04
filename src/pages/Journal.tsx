@@ -305,7 +305,7 @@ export default function Journal() {
         if (await pickFile(pastedFile)) toast.success("Screenshot pasted — no saved file needed.");
         return;
       }
-      toast.error("Your clipboard has text, but no image. Copy the screenshot itself, then try again.");
+      toast.error("Your clipboard has no image. Copy the screenshot itself, then try again.");
     } catch {
       toast.error("Clipboard access was blocked. Click the chart area and press Ctrl+V or Cmd+V instead.");
     }

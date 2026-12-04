@@ -5,7 +5,7 @@ import { journalProgress } from "@/lib/journal/progress";
 function AchievementIcon({ achievement }: { achievement: JournalAchievement }) {
   if (!achievement.unlocked) return <LockKeyhole className="h-4 w-4 text-muted-foreground" />;
   if (achievement.id === "first") return <Sparkles className="h-4 w-4 text-primary" />;
-  return <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />;
+  return <Check className="h-4 w-4 text-success" />;
 }
 
 export default function JournalJourney({ progress }: { progress: ReturnType<typeof journalProgress> }) {
