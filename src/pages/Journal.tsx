@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ChevronRight,
   CircleDashed,
+  ClipboardPaste,
   Download,
   FileImage,
   ImagePlus,
@@ -37,6 +38,8 @@ import SetupReviewPanel from "@/components/journal/SetupReviewPanel";
 import { plannedR, riskError, SAMPLE_DRAFT, tradeInputSchema, type ChartDraft, type TradeInput } from "@/lib/journal/chart";
 import { SETUP_FOCUS, REVIEW_DEFINITIONS, type ReviewParameters } from "@/lib/journal/setups";
 import { filterTrades, journalCsv, normaliseTrade, type JournalFilter, type JournalTrade, type TradeRow } from "@/lib/journal/records";
+import { journalProgress } from "@/lib/journal/progress";
+import JournalJourney from "@/components/journal/JournalJourney";
 
 type FormValues = {
   symbol: string;
@@ -184,6 +187,7 @@ export default function Journal() {
   const [apiKey, setApiKey] = useState("");
   const [keyInput, setKeyInput] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const pickFileRef = useRef<(file: File) => Promise<boolean>>(async () => false);
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => setUserId(session?.user.id ?? null));
@@ -212,6 +216,21 @@ export default function Journal() {
     if (userId) void loadJournal();
     else setTrades([]);
   }, [userId, loadJournal]);
+
+  useEffect(() => {
+    function onPaste(event: ClipboardEvent) {
+      if (view !== "review" || !userId || busy) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable='true']")) return;
+      const image = Array.from(event.clipboardData?.files ?? []).find(item => item.type.startsWith("image/"))
+        ?? Array.from(event.clipboardData?.items ?? []).find(item => item.type.startsWith("image/"))?.getAsFile();
+      if (!image) return;
+      event.preventDefault();
+      void pickFileRef.current(image).then(ok => { if (ok) toast.success("Screenshot pasted — no saved file needed."); });
+    }
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, [view, userId, busy]);
 
   useEffect(() => {
     setSelectedImage("");
@@ -267,6 +286,29 @@ export default function Journal() {
     setFile(next);
     setImageUrl(URL.createObjectURL(next));
     return true;
+  }
+  pickFileRef.current = pickFile;
+
+  async function pasteChart() {
+    if (!navigator.clipboard?.read) {
+      toast.info("Click the chart area, then press Ctrl+V or Cmd+V to paste your screenshot.");
+      return;
+    }
+    try {
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        const type = item.types.find(candidate => candidate.startsWith("image/"));
+        if (!type) continue;
+        const blob = await item.getType(type);
+        const extension = type === "image/jpeg" ? "jpg" : type.split("/")[1] || "png";
+        const pastedFile = new File([blob], `clipboard-chart.${extension}`, { type });
+        if (await pickFile(pastedFile)) toast.success("Screenshot pasted — no saved file needed.");
+        return;
+      }
+      toast.error("Your clipboard has text, but no image. Copy the screenshot itself, then try again.");
+    } catch {
+      toast.error("Clipboard access was blocked. Click the chart area and press Ctrl+V or Cmd+V instead.");
+    }
   }
 
   function applyDraft(d: ChartDraft) {
@@ -376,6 +418,7 @@ export default function Journal() {
     setConfirmOpen(false);
     setBusy("save");
     setError("");
+    const beforeProgress = journalProgress(trades);
     const body = new FormData();
     body.append("record", JSON.stringify(record));
     if (imageKey) body.append("imageKey", imageKey);
@@ -390,12 +433,15 @@ export default function Journal() {
       return;
     }
     const trade = normaliseTrade(data.trade);
-    setTrades(t => [trade, ...t]);
+    const nextTrades = [trade, ...trades];
+    const afterProgress = journalProgress(nextTrades);
+    const earnedXp = afterProgress.xp - beforeProgress.xp;
+    setTrades(nextTrades);
     reset();
     setView("journal");
     setArchived(false);
     setSelected(trade);
-    toast("Review saved to your private journal.");
+    toast.success(afterProgress.level > beforeProgress.level ? `Level up: ${afterProgress.levelName}!` : `+${earnedXp} Learning XP`, { description: "Your review is saved to your private journal." });
   }
 
   async function toggleArchive(t: JournalTrade) {
@@ -461,6 +507,7 @@ export default function Journal() {
   }
 
   const activeTrades = trades.filter(t => !t.archived);
+  const progress = journalProgress(trades);
   const activeCount = activeTrades.length;
   const openCount = activeTrades.filter(t => t.stage === "open" && !t.isSample).length;
   const sampleCount = activeTrades.filter(t => t.isSample).length;
@@ -522,6 +569,8 @@ export default function Journal() {
         <StatCard icon={<Archive className="h-5 w-5" />} label="Archived" value={archivedCount} detail="Restorable anytime" />
       </section>
 
+      <JournalJourney progress={progress} />
+
       {view === "review" ? (
         <>
           <ol className={`${panelCls} mt-5 grid gap-2 p-3 sm:grid-cols-3`} aria-label="Review progress">
@@ -580,20 +629,23 @@ export default function Journal() {
                     <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/20 bg-card text-primary shadow-sm transition-transform group-hover:-translate-y-0.5">
                       <ImagePlus className="h-7 w-7" />
                     </div>
-                    <h3 className="mt-5 text-lg text-foreground">Drop your chart here</h3>
-                    <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-muted-foreground">
-                      Use a clear screenshot with visible prices and timeframe. PNG, JPG or WebP, up to 5 MB.
+                    <h3 className="mt-5 text-lg text-foreground">Paste or drop your chart here</h3>
+                    <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+                      Copy a screenshot, then press Ctrl+V or Cmd+V. No need to save it as a file first.
                     </p>
                     <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
-                      <Button size="lg" onClick={() => inputRef.current?.click()}>
-                        <ImagePlus className="mr-2 h-4 w-4" /> Choose a chart
+                      <Button size="lg" onClick={() => void pasteChart()} disabled={!!busy}>
+                        <ClipboardPaste className="mr-2 h-4 w-4" /> Paste screenshot
+                      </Button>
+                      <Button size="lg" variant="outline" onClick={() => inputRef.current?.click()}>
+                        <ImagePlus className="mr-2 h-4 w-4" /> Choose a file
                       </Button>
                       <Button size="lg" variant="outline" onClick={loadSample} disabled={!!busy}>
                         {busy === "sample" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
                         Try prepared sample
                       </Button>
                     </div>
-                    <p className="mt-4 text-xs text-muted-foreground">No AI key needed for the sample or manual journal entry.</p>
+                    <p className="mt-4 text-xs text-muted-foreground">PNG, JPG or WebP · Up to 5 MB · No AI key needed for the sample or manual entry.</p>
                   </div>
                 ) : (
                   <div className="mt-5 space-y-4">
@@ -615,7 +667,8 @@ export default function Journal() {
                         </div>
                       </div>
                       <div className="flex shrink-0 flex-wrap gap-2">
-                        <Button variant="outline" size="sm" onClick={() => inputRef.current?.click()} disabled={!!busy}>Replace</Button>
+                        <Button variant="outline" size="sm" onClick={() => inputRef.current?.click()} disabled={!!busy}>Choose file</Button>
+                        <Button variant="outline" size="sm" onClick={() => void pasteChart()} disabled={!!busy}><ClipboardPaste className="mr-1.5 h-3.5 w-3.5" /> Paste</Button>
                         {!isSample && (
                           <Button size="sm" onClick={analyse} disabled={!!busy || !apiKey} title={apiKey ? undefined : "Add your own Anthropic key to run an AI review"}>
                             {busy === "analyse" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
@@ -872,7 +925,8 @@ export default function Journal() {
                   {busy === "save" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <BookOpen className="mr-2 h-4 w-4" />}
                   {busy === "save" ? "Saving your review…" : "Review and save"}
                 </Button>
-                <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground"><Lock className="h-3 w-3" /> Private to your account. Never shared publicly.</p>
+                <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-primary"><Sparkles className="h-3.5 w-3.5" /> Earn Learning XP, with bonuses for a complete plan and thoughtful notes.</p>
+                <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground"><Lock className="h-3 w-3" /> Private to your account. Never shared publicly.</p>
               </div>
             </section>
           </div>
