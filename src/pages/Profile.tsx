@@ -293,9 +293,9 @@ const Profile = () => {
         </Tabs>
 
         <div className="mt-10 flex flex-col items-center gap-3 border-t border-border/60 pt-8">
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><ExternalLink className="h-3.5 w-3.5" /> Broker partner</p>
-          <a href="https://www.midasfx.com/?ib=1127736" target="_blank" rel="noopener noreferrer" className="opacity-70 transition-opacity hover:opacity-100">
-            <img src="https://my.midasfx.com/themes/midasfx/img/b/468x60.png" alt="MidasFX Trading" className="h-auto w-full max-w-[468px] rounded-xl" loading="lazy" />
+          <a href="https://www.midasfx.com/?ib=1127736" target="_blank" rel="noopener noreferrer sponsored" className="flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"><ExternalLink className="h-3.5 w-3.5" /> Broker partner: open a MidasFX account</a>
+          <a href="https://www.midasfx.com/?ib=1127736" target="_blank" rel="noopener noreferrer sponsored" aria-label="Open a MidasFX account" className="opacity-80 transition-opacity hover:opacity-100">
+            <img src="https://my.midasfx.com/themes/midasfx/img/b/468x60.png" alt="MidasFX Trading" className="h-auto w-full max-w-[468px] rounded-xl" loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} />
           </a>
         </div>
       </div>
