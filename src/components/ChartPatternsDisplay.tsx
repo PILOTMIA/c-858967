@@ -1,192 +1,82 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { TrendingUp, TrendingDown, AlertTriangle } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AlertTriangle, BookOpen, TrendingDown, TrendingUp } from "lucide-react";
 
 interface ChartPattern {
   name: string;
-  type: 'bullish' | 'bearish' | 'neutral';
+  type: "bullish" | "bearish" | "neutral";
   description: string;
   howToTrade: string;
-  imageUrl: string;
-  difficulty: 'beginner' | 'intermediate' | 'advanced';
+  difficulty: "beginner" | "intermediate" | "advanced";
+  points: string;
 }
 
 interface ChartPatternsDisplayProps {
-  tradingStyle: 'conservative' | 'moderate' | 'aggressive';
+  tradingStyle: "conservative" | "moderate" | "aggressive";
+}
+
+const ALL_PATTERNS: ChartPattern[] = [
+  { name: "Double Bottom", type: "bullish", description: "A potential reversal after two lows form at approximately the same level.", howToTrade: "Watch for a break above the neckline. A protective stop is commonly placed below the second bottom.", difficulty: "beginner", points: "4,30 16,14 28,28 40,12 52,30 66,18 92,6" },
+  { name: "Head and Shoulders", type: "bearish", description: "A potential reversal with a central peak above two lower peaks.", howToTrade: "Watch for a break below the neckline. The projected objective is often compared with the head-to-neckline distance.", difficulty: "intermediate", points: "4,32 18,18 30,28 44,8 56,28 70,18 92,34" },
+  { name: "Bull Flag", type: "bullish", description: "A continuation pattern with a strong advance followed by a consolidation.", howToTrade: "Watch for a break above the flag's upper boundary. Avoid treating the pattern as confirmed before that break.", difficulty: "beginner", points: "4,34 20,26 36,8 50,14 62,20 74,16 92,4" },
+  { name: "Ascending Triangle", type: "bullish", description: "A continuation pattern with flat resistance and rising support.", howToTrade: "Watch for a breakout above resistance. A stop is commonly placed below the most recent swing low.", difficulty: "intermediate", points: "4,32 18,18 32,28 48,18 62,24 78,18 92,6" },
+  { name: "Descending Triangle", type: "bearish", description: "A continuation pattern with flat support and declining resistance.", howToTrade: "Watch for a break below support. A stop is commonly placed above the most recent swing high.", difficulty: "intermediate", points: "4,8 18,26 32,16 48,28 62,22 78,30 92,36" },
+  { name: "Wedge Pattern", type: "neutral", description: "Converging trendlines show compression before a potential breakout.", howToTrade: "Wait for the breakout direction rather than assuming it. Rising and falling wedges can behave differently.", difficulty: "advanced", points: "4,34 20,10 34,28 48,16 62,24 76,20 92,22" },
+  { name: "Cup and Handle", type: "bullish", description: "A rounded recovery followed by a smaller consolidation known as the handle.", howToTrade: "Watch for a break above the handle's resistance. The pattern is incomplete while price remains below it.", difficulty: "advanced", points: "4,8 16,24 30,32 46,32 60,24 70,10 78,14 84,16 92,5" },
+  { name: "Triple Top", type: "bearish", description: "A potential reversal after three peaks form near the same resistance.", howToTrade: "Watch for a break below support. Three touches alone do not confirm a reversal.", difficulty: "intermediate", points: "4,34 16,12 28,30 42,12 56,30 70,12 92,34" },
+];
+
+function PatternIcon({ type }: { type: ChartPattern["type"] }) {
+  if (type === "bullish") return <TrendingUp className="h-4 w-4 text-success" />;
+  if (type === "bearish") return <TrendingDown className="h-4 w-4 text-destructive" />;
+  return <AlertTriangle className="h-4 w-4 text-muted-foreground" />;
+}
+
+function PatternSketch({ pattern }: { pattern: ChartPattern }) {
+  return (
+    <div className="rounded-xl border border-border/60 bg-muted/25 p-3" aria-label={`${pattern.name} illustrative schematic`} role="img">
+      <svg viewBox="0 0 96 40" className="h-24 w-full text-primary" aria-hidden="true">
+        <path d="M0 10H96 M0 20H96 M0 30H96" stroke="hsl(var(--border) / 0.55)" strokeWidth="0.45" fill="none" />
+        <polyline points={pattern.points} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <p className="text-center text-[10px] uppercase tracking-wider text-muted-foreground">Illustrative schematic</p>
+    </div>
+  );
 }
 
 const ChartPatternsDisplay = ({ tradingStyle }: ChartPatternsDisplayProps) => {
-  // Chart patterns based on trading style
-  const allPatterns: ChartPattern[] = [
-    {
-      name: "Double Bottom",
-      type: 'bullish',
-      description: "A reversal pattern that signals a potential uptrend after two consecutive lows at approximately the same level.",
-      howToTrade: "Enter long when price breaks above the neckline (resistance between the two bottoms). Set stop-loss below the second bottom.",
-      imageUrl: "https://www.investopedia.com/thmb/5q3Y8YPvlXZ3u7lWPZQB1T6w_Tc=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/DOUBLE-BOTTOM-01-e56f54ca8df44c479a6d8d8b92b98e95.png",
-      difficulty: 'beginner'
-    },
-    {
-      name: "Head and Shoulders",
-      type: 'bearish',
-      description: "A reversal pattern with three peaks - the middle peak (head) being highest, flanked by two lower peaks (shoulders).",
-      howToTrade: "Enter short when price breaks below the neckline. Target is typically the distance from head to neckline projected downward.",
-      imageUrl: "https://www.investopedia.com/thmb/Zy_v9g-Z7T1-O0IqSZYH3C9Qz2I=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/HEAD-SHOULDERS-01-13b47b62247b4c2ab1c5a7ca7a2bc4cc.png",
-      difficulty: 'intermediate'
-    },
-    {
-      name: "Bull Flag",
-      type: 'bullish',
-      description: "A continuation pattern showing a strong upward move (pole) followed by a consolidation (flag) before resuming upward.",
-      howToTrade: "Enter long when price breaks above the flag's upper trendline. Target equals the length of the pole.",
-      imageUrl: "https://www.investopedia.com/thmb/XYMJrZkXZZQ1Q2Q2Q2Q2Q2Q2Q2Q=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/BullFlag-5c6f1c4646e0fb0001f2b3b3.png",
-      difficulty: 'beginner'
-    },
-    {
-      name: "Ascending Triangle",
-      type: 'bullish',
-      description: "A continuation pattern with a flat resistance line and rising support, indicating buyers are becoming more aggressive.",
-      howToTrade: "Enter long on breakout above resistance. Stop-loss below the most recent swing low within the triangle.",
-      imageUrl: "https://www.investopedia.com/thmb/GvCQB7QoJY2Y2Y2Y2Y2Y2Y2Y2Y2=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/AscendingTriangle.png",
-      difficulty: 'intermediate'
-    },
-    {
-      name: "Descending Triangle",
-      type: 'bearish',
-      description: "A continuation pattern with flat support and declining resistance, showing sellers are becoming more aggressive.",
-      howToTrade: "Enter short on breakdown below support. Target is the height of the triangle projected downward.",
-      imageUrl: "https://www.investopedia.com/thmb/HvCQB7QoJY3Y3Y3Y3Y3Y3Y3Y3Y3=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/DescendingTriangle.png",
-      difficulty: 'intermediate'
-    },
-    {
-      name: "Wedge Pattern",
-      type: 'neutral',
-      description: "Converging trendlines that can be rising (bearish) or falling (bullish). Shows compression before a breakout.",
-      howToTrade: "Wait for breakout direction. Rising wedge breaks down, falling wedge breaks up. Trade in breakout direction.",
-      imageUrl: "https://www.investopedia.com/thmb/JvCQB7QoJY4Y4Y4Y4Y4Y4Y4Y4Y4=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/WedgePattern.png",
-      difficulty: 'advanced'
-    },
-    {
-      name: "Cup and Handle",
-      type: 'bullish',
-      description: "A bullish continuation pattern resembling a teacup. The cup forms a U-shape, followed by a smaller consolidation (handle).",
-      howToTrade: "Enter long when price breaks above the handle's resistance. Target is the depth of the cup projected upward.",
-      imageUrl: "https://www.investopedia.com/thmb/KvCQB7QoJY5Y5Y5Y5Y5Y5Y5Y5Y5=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/CupHandle.png",
-      difficulty: 'advanced'
-    },
-    {
-      name: "Triple Top",
-      type: 'bearish',
-      description: "A reversal pattern with three peaks at roughly the same level, indicating strong resistance that bulls cannot break.",
-      howToTrade: "Enter short when price breaks below support. Very reliable pattern for aggressive traders.",
-      imageUrl: "https://www.investopedia.com/thmb/LvCQB7QoJY6Y6Y6Y6Y6Y6Y6Y6Y6=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/TripleTop.png",
-      difficulty: 'intermediate'
-    }
-  ];
-
-  // Filter patterns based on trading style
-  const getPatternsByStyle = () => {
-    switch (tradingStyle) {
-      case 'conservative':
-        return allPatterns.filter(p => p.difficulty === 'beginner' && p.type === 'bullish');
-      case 'moderate':
-        return allPatterns.filter(p => p.difficulty !== 'advanced');
-      case 'aggressive':
-        return allPatterns;
-      default:
-        return allPatterns.slice(0, 4);
-    }
-  };
-
-  const patterns = getPatternsByStyle();
-
-  const getTypeIcon = (type: string) => {
-    switch (type) {
-      case 'bullish':
-        return <TrendingUp className="h-4 w-4 text-green-500" />;
-      case 'bearish':
-        return <TrendingDown className="h-4 w-4 text-red-500" />;
-      default:
-        return <AlertTriangle className="h-4 w-4 text-yellow-500" />;
-    }
-  };
-
-  const getTypeBadge = (type: string) => {
-    const colors = {
-      bullish: 'bg-green-500/10 text-green-500 border-green-500/30',
-      bearish: 'bg-red-500/10 text-red-500 border-red-500/30',
-      neutral: 'bg-yellow-500/10 text-yellow-500 border-yellow-500/30'
-    };
-    return colors[type as keyof typeof colors] || colors.neutral;
-  };
-
-  const getDifficultyBadge = (difficulty: string) => {
-    const colors = {
-      beginner: 'bg-blue-500/10 text-blue-500 border-blue-500/30',
-      intermediate: 'bg-purple-500/10 text-purple-500 border-purple-500/30',
-      advanced: 'bg-orange-500/10 text-orange-500 border-orange-500/30'
-    };
-    return colors[difficulty as keyof typeof colors] || colors.beginner;
-  };
+  const patterns = ALL_PATTERNS.filter(pattern => {
+    if (tradingStyle === "conservative") return pattern.difficulty === "beginner" && pattern.type === "bullish";
+    if (tradingStyle === "moderate") return pattern.difficulty !== "advanced";
+    return true;
+  });
 
   return (
-    <div className="space-y-6">
-      <div className="bg-primary/10 border border-primary/30 rounded-lg p-4">
-        <h3 className="text-lg font-bold text-foreground mb-2">
-          📈 Chart Patterns for {tradingStyle.charAt(0).toUpperCase() + tradingStyle.slice(1)} Traders
-        </h3>
-        <p className="text-sm text-muted-foreground">
-          {tradingStyle === 'conservative' && "Showing beginner-friendly bullish patterns with high probability setups."}
-          {tradingStyle === 'moderate' && "Showing beginner and intermediate patterns for balanced risk/reward."}
-          {tradingStyle === 'aggressive' && "Showing all patterns including advanced setups for maximum opportunities."}
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {patterns.map((pattern, index) => (
-          <Card key={index} className="bg-card border-border hover:border-primary/50 transition-all duration-300">
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  {getTypeIcon(pattern.type)}
-                  <CardTitle className="text-lg">{pattern.name}</CardTitle>
-                </div>
-                <div className="flex gap-2">
-                  <Badge variant="outline" className={getTypeBadge(pattern.type)}>
-                    {pattern.type}
-                  </Badge>
-                  <Badge variant="outline" className={getDifficultyBadge(pattern.difficulty)}>
-                    {pattern.difficulty}
-                  </Badge>
+    <div>
+      <div className="grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        {patterns.map(pattern => (
+          <Card key={pattern.name} className="h-full overflow-hidden rounded-2xl border-border/70 bg-background/45 shadow-none transition-colors hover:border-primary/40">
+            <CardHeader className="space-y-3 pb-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <CardTitle className="flex items-center gap-2 text-lg"><PatternIcon type={pattern.type} />{pattern.name}</CardTitle>
+                <div className="flex flex-wrap gap-1.5">
+                  <Badge variant="outline" className={pattern.type === "bullish" ? "border-success/30 bg-success/10 text-success" : pattern.type === "bearish" ? "border-destructive/30 bg-destructive/10 text-destructive" : "text-muted-foreground"}>{pattern.type}</Badge>
+                  <Badge variant="secondary" className="capitalize">{pattern.difficulty}</Badge>
                 </div>
               </div>
-              <CardDescription className="text-sm">
-                {pattern.description}
-              </CardDescription>
+              <CardDescription className="text-sm leading-relaxed">{pattern.description}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {/* Pattern Image Placeholder */}
-              <div className="w-full h-40 bg-muted rounded-lg flex items-center justify-center border border-border">
-                <div className="text-center">
-                  <div className="text-4xl mb-2">
-                    {pattern.type === 'bullish' ? '📈' : pattern.type === 'bearish' ? '📉' : '↔️'}
-                  </div>
-                  <p className="text-xs text-muted-foreground">{pattern.name} Pattern</p>
-                </div>
-              </div>
-              
-              <div className="bg-muted/50 rounded-lg p-3">
-                <h4 className="font-semibold text-sm text-foreground mb-1">How to Trade:</h4>
-                <p className="text-xs text-muted-foreground">{pattern.howToTrade}</p>
+              <PatternSketch pattern={pattern} />
+              <div className="rounded-xl bg-muted/40 p-3">
+                <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-foreground"><BookOpen className="h-3.5 w-3.5 text-primary" /> What to watch</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{pattern.howToTrade}</p>
               </div>
             </CardContent>
           </Card>
         ))}
       </div>
-
-      <div className="text-center text-sm text-muted-foreground">
-        <p>Chart patterns are educational guides. Always use proper risk management and confirm with other analysis.</p>
-      </div>
+      <p className="mt-6 text-center text-xs leading-relaxed text-muted-foreground">Original educational schematics, not live price charts. Confirm every idea independently and use appropriate risk management.</p>
     </div>
   );
 };
