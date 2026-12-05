@@ -63,11 +63,12 @@
 - [x] Redesign all primary trading and research pages with consistent responsive information hierarchy.
 - [x] Verify trade guidance, history, charts, mobile layouts, edge functions, and data-health states.
 
-## Connected-account analytics (in progress)
-- [ ] Add private MT4/MT5 accounts, one-time hashed connection keys, setup guide and sync status.
-- [ ] Build authenticated/API-key ingestion with duplicate-safe trades, balance/equity snapshots and CSV column mapping.
-- [ ] Add per-account and same-currency combined analytics, filters, history, calendar, notes/tags and optional shared reports; shared reports include notes/tags but never account numbers, tickets, comments, magic numbers or credentials.
-- [ ] Test calculations, validation, duplicate handling, access boundaries and responsive dark-mode UI; Publisher EA remains a placeholder.
+## Connected-account analytics
+- [x] Add private MT4/MT5 accounts, one-time hashed connection keys, setup guide and sync status.
+- [x] Build authenticated/API-key ingestion with duplicate-safe trades, balance/equity snapshots and CSV column mapping.
+- [x] Add per-account and same-currency combined analytics, filters, history, calendar, notes/tags and optional shared reports; shared reports include notes/tags but never account numbers, tickets, comments, magic numbers or credentials.
+- [x] Pass 24 journal tests; verify live duplicate imports, note preservation, disabled/enabled share links, sanitized responses, cleanup and dark phone/desktop report layout. Publisher EA remains a placeholder.
+- [ ] Signed-in account-creation/browser walkthrough: blocked because temporary test-member creation was declined; unauthenticated creation correctly returned 401.
 
 ## Trading Journal (in progress)
 - [x] Account cleanup: daily sweep removes trades and chart images of deleted accounts

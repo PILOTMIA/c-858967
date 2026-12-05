@@ -16,6 +16,7 @@
 - Pair tools preserve selected base/quote orientation, compose returns with ratios, and calculate contract shares from counts; shared report histories are matched by full date and missing inputs never become zero-valued evidence.
 - Trading Journal AI review uses each user's own Anthropic key, held only in tab memory and sent per request in the `x-claude-key` header to `analyse-chart`; there is no site-wide AI key, so the site owner pays nothing for AI analysis.
 - Journal trades are written only through `save-trade` (and an owner-folder/verified DB trigger); images live in the private `chart-images` bucket under `<user id>/`, and the daily `journal-cleanup` schedule removes data of deleted accounts.
+- Connected-account analytics stays separate from chart reviews: server-only ingestion owns executions/snapshots and preserves annotations on ticket upserts; optional public reports use a sanitized token endpoint, never direct public table access.
 - The Playbook's featured focus market is an editorial thesis checked against shared COT and rhythm evidence with each check marked supports/conflicts/unavailable; it shows no levels the author did not supply.
 
 - Sentiment radar labels use measured screen-space collision avoidance and selectable details; ranking bars share a fixed symmetric scale so display changes never alter market coordinates or scores.
