@@ -69,7 +69,7 @@
 - [x] Add private MT4/MT5 accounts, one-time hashed connection keys, setup guide and sync status.
 - [x] Build authenticated/API-key ingestion with duplicate-safe trades, balance/equity snapshots and CSV column mapping.
 - [x] Add per-account and same-currency combined analytics, filters, history, calendar, notes/tags and optional shared reports; shared reports include notes/tags but never account numbers, tickets, comments, magic numbers or credentials.
-- [x] Pass 24 journal tests; verify live duplicate imports, note preservation, disabled/enabled share links, sanitized responses, cleanup and dark phone/desktop report layout. Publisher EA remains a placeholder.
+- [x] Pass 24 journal tests; verify live duplicate imports, note preservation, disabled/enabled share links, sanitized responses, cleanup and dark phone/desktop report layout. Publisher MT5 source download now verified; 19 journal regression tests pass.
 - [ ] Signed-in account-creation/browser walkthrough: blocked because temporary test-member creation was declined; unauthenticated creation correctly returned 401.
 
 ## Trading Journal (in progress)
