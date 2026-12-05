@@ -190,6 +190,172 @@ export type Database = {
         }
         Relationships: []
       }
+      journal_account_trades: {
+        Row: {
+          account_id: string
+          close_price: number
+          close_time: string
+          comment: string
+          commission: number
+          created_at: string
+          direction: string
+          id: string
+          magic_number: string
+          notes: string
+          open_price: number
+          open_time: string
+          profit: number
+          sl: number | null
+          swap: number
+          symbol: string
+          tags: string[]
+          ticket: string
+          tp: number | null
+          updated_at: string
+          volume: number
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          close_price: number
+          close_time: string
+          comment?: string
+          commission?: number
+          created_at?: string
+          direction: string
+          id?: string
+          magic_number?: string
+          notes?: string
+          open_price: number
+          open_time: string
+          profit?: number
+          sl?: number | null
+          swap?: number
+          symbol: string
+          tags?: string[]
+          ticket: string
+          tp?: number | null
+          updated_at?: string
+          volume: number
+        }
+        Update: {
+          account_id?: string
+          close_price?: number
+          close_time?: string
+          comment?: string
+          commission?: number
+          created_at?: string
+          direction?: string
+          id?: string
+          magic_number?: string
+          notes?: string
+          open_price?: number
+          open_time?: string
+          profit?: number
+          sl?: number | null
+          swap?: number
+          symbol?: string
+          tags?: string[]
+          ticket?: string
+          tp?: number | null
+          updated_at?: string
+          volume?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "journal_account_trades_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "journal_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      journal_accounts: {
+        Row: {
+          account_number: string
+          api_key_hash: string
+          broker_name: string
+          created_at: string
+          currency: string
+          id: string
+          last_synced_at: string | null
+          nickname: string
+          platform: string
+          share_enabled: boolean
+          share_token: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_number: string
+          api_key_hash: string
+          broker_name: string
+          created_at?: string
+          currency: string
+          id?: string
+          last_synced_at?: string | null
+          nickname: string
+          platform: string
+          share_enabled?: boolean
+          share_token?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_number?: string
+          api_key_hash?: string
+          broker_name?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          last_synced_at?: string | null
+          nickname?: string
+          platform?: string
+          share_enabled?: boolean
+          share_token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      journal_balance_snapshots: {
+        Row: {
+          account_id: string
+          balance: number
+          created_at: string
+          equity: number
+          id: string
+          synced_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          balance: number
+          created_at?: string
+          equity: number
+          id?: string
+          synced_at?: string
+        }
+        Update: {
+          account_id?: string
+          balance?: number
+          created_at?: string
+          equity?: number
+          id?: string
+          synced_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "journal_balance_snapshots_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "journal_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       news_sentiment_history: {
         Row: {
           articles: number
@@ -312,6 +478,16 @@ export type Database = {
       consume_analysis_quota: {
         Args: { _per_day: number; _per_minute: number; _user_id: string }
         Returns: string
+      }
+      ingest_journal_account: {
+        Args: {
+          _account_id: string
+          _balance: number
+          _equity: number
+          _synced_at: string
+          _trades: Json
+        }
+        Returns: number
       }
     }
     Enums: {

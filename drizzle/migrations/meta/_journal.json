@@ -29,6 +29,20 @@
       "when": 1795550830432,
       "tag": "0003_analysis_daily_cap",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796432549452,
+      "tag": "0004_add_journal_account_analytics",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796432574254,
+      "tag": "0005_add_atomic_journal_trade_ingestion",
+      "breakpoints": true
     }
   ]
 }

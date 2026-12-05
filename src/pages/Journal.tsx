@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Archive,
+  BarChart3,
   BookOpen,
   CalendarDays,
   Check,
@@ -40,6 +41,7 @@ import { SETUP_FOCUS, REVIEW_DEFINITIONS, type ReviewParameters } from "@/lib/jo
 import { filterTrades, journalCsv, normaliseTrade, type JournalFilter, type JournalTrade, type TradeRow } from "@/lib/journal/records";
 import { journalProgress } from "@/lib/journal/progress";
 import JournalJourney from "@/components/journal/JournalJourney";
+import AccountAnalytics from "@/components/journal/AccountAnalytics";
 
 type FormValues = {
   symbol: string;
@@ -158,7 +160,9 @@ function FormSection({ number, title, description, children }: { number: string;
 
 export default function Journal() {
   const [userId, setUserId] = useState<string | null | undefined>(undefined);
-  const [view, setView] = useState<"review" | "journal">("review");
+  const [view, setView] = useState<"review" | "journal" | "accounts">("review");
+  const location = useLocation();
+  const navigate = useNavigate();
   const [file, setFile] = useState<File | null>(null);
   const [imageUrl, setImageUrl] = useState("");
   const [imageKey, setImageKey] = useState<string | null>(null);
@@ -188,6 +192,17 @@ export default function Journal() {
   const [keyInput, setKeyInput] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const pickFileRef = useRef<(file: File) => Promise<boolean>>(async () => false);
+
+  useEffect(() => {
+    if (location.pathname === "/journal/accounts") setView("accounts");
+    else if (location.pathname === "/journal/reviews") setView("journal");
+    else if (location.pathname === "/journal" || location.pathname === "/journal/") setView("review");
+  }, [location.pathname]);
+
+  function changeView(next: "review" | "journal" | "accounts") {
+    setView(next);
+    navigate(next === "accounts" ? "/journal/accounts" : next === "journal" ? "/journal/reviews" : "/journal");
+  }
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => setUserId(session?.user.id ?? null));
@@ -532,7 +547,7 @@ export default function Journal() {
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Private workspace</p>
                 <Badge variant="outline" className="gap-1 border-border/70 bg-background/50 text-[10px] text-muted-foreground">
-                  <ShieldCheck className="h-3 w-3 text-primary" /> Only you can see your records
+                  <ShieldCheck className="h-3 w-3 text-primary" /> Private by default
                 </Badge>
               </div>
               <h1 className="font-display text-3xl tracking-tight text-foreground sm:text-4xl">Trading Journal</h1>
@@ -541,13 +556,13 @@ export default function Journal() {
               </p>
             </div>
           </div>
-          <div className="grid grid-cols-2 rounded-xl border border-border/70 bg-background/70 p-1" role="tablist" aria-label="Journal views">
+          <div className="grid grid-cols-3 rounded-xl border border-border/70 bg-background/70 p-1" role="tablist" aria-label="Journal views">
             <button
               type="button"
               role="tab"
               aria-selected={view === "review"}
-              onClick={() => setView("review")}
-              className={`flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors ${view === "review" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
+              onClick={() => changeView("review")}
+              className={`flex h-11 items-center justify-center gap-2 rounded-lg px-2 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${view === "review" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
             >
               <ScanLine className="h-4 w-4" /> New review
             </button>
@@ -555,26 +570,35 @@ export default function Journal() {
               type="button"
               role="tab"
               aria-selected={view === "journal"}
-              onClick={() => setView("journal")}
-              className={`flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors ${view === "journal" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
+              onClick={() => changeView("journal")}
+              className={`flex h-11 items-center justify-center gap-2 rounded-lg px-2 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${view === "journal" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
             >
               <BookOpen className="h-4 w-4" /> My journal
-              <span className={`rounded-md px-1.5 py-0.5 font-number text-xs ${view === "journal" ? "bg-primary-foreground/15" : "bg-secondary"}`}>{activeCount}</span>
+              <span className={`hidden rounded-md px-1.5 py-0.5 font-number text-xs sm:inline ${view === "journal" ? "bg-primary-foreground/15" : "bg-secondary"}`}>{activeCount}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === "accounts"}
+              onClick={() => changeView("accounts")}
+              className={`flex h-11 items-center justify-center gap-2 rounded-lg px-2 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${view === "accounts" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
+            >
+              <BarChart3 className="h-4 w-4" /> Accounts
             </button>
           </div>
         </div>
       </header>
 
-      <section className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Journal summary">
+      {view !== "accounts" && <section className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Journal summary">
         <StatCard icon={<BookOpen className="h-5 w-5" />} label="Active" value={activeCount} detail="Saved reviews" />
         <StatCard icon={<CircleDashed className="h-5 w-5" />} label="Open" value={openCount} detail="Real trade plans" />
         <StatCard icon={<Sparkles className="h-5 w-5" />} label="Samples" value={sampleCount} detail="Practice reviews" />
         <StatCard icon={<Archive className="h-5 w-5" />} label="Archived" value={archivedCount} detail="Restorable anytime" />
-      </section>
+      </section>}
 
-      <JournalJourney progress={progress} />
+      {view !== "accounts" && <JournalJourney progress={progress} />}
 
-      {view === "review" ? (
+      {view === "accounts" ? <AccountAnalytics /> : view === "review" ? (
         <>
           <ol className={`${panelCls} mt-5 grid gap-2 p-3 sm:grid-cols-3`} aria-label="Review progress">
             {[
