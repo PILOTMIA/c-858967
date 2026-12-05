@@ -1,6 +1,10 @@
 export const LIVE_SYNC_INTERVAL_MS = 15_000;
 export const PUBLISHER_RECENT_MS = 3 * 60_000;
 
+export function supportsPublisher(platform: string) {
+  return platform === "MT4" || platform === "MT5";
+}
+
 export function publisherSyncStatus(lastSyncedAt: string | null, now = Date.now()) {
   if (!lastSyncedAt) return { label: "Waiting for Publisher", tone: "muted" as const };
   const age = now - Date.parse(lastSyncedAt);

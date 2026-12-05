@@ -1,11 +1,20 @@
-MIA FX Labs — Trading Journal Publisher (MT5)
+MIA FX Labs — Trading Journal Publishers (MT4 and MT5)
 
 COMPILED DOWNLOAD: publisher.ex5 is the supplied MT5 binary. No compilation is needed.
 The download now uses the most recently supplied publisher-2.ex5, presented as publisher.ex5 for installation. The uploaded publisher.mq5 is v1.00; the separate reviewed source remains v1.01 with its existing safety fixes. Neither source has been established as the matching build for this binary.
 In MT5 open File > Open Data Folder > MQL5 > Experts, save publisher.ex5 there, then refresh Expert Advisors in the Navigator or restart MT5. Follow connection steps 4–7 below.
-The binary has NOT been executed, audited, or matched to the reviewed source. Its build version and behavior are unverified; do not assume it includes the source fixes described below. Test on a demo account first. No MT4 binary is supplied.
+The binary has NOT been executed, audited, or matched to the reviewed source. Its build version and behavior are unverified; do not assume it includes the source fixes described below. Test on a demo account first. MT4 now has a separate supplied binary; see below.
 
-WINDOWS AND MAC SETUP
+MT4 COMPILED DOWNLOAD: PUBLISHER_MT4.ex4
+Select an MT4 account in the journal and open its Setup guide to download the supplied binary. This file does not work in MT5; the .ex5 download does not work in MT4.
+Windows: in desktop MT4 use File > Open Data Folder > MQL4 > Experts and save PUBLISHER_MT4.ex4 there. Refresh Expert Advisors in the Navigator or restart MT4.
+Mac: install the official desktop MT4 macOS/Wine application, then use the same in-terminal Open Data Folder > MQL4 > Experts steps. Do not open the .ex4 directly in Finder or guess a Wine path.
+Official Mac installation: https://www.metatrader4.com/en/trading-platform/help/userguide/install_mac
+In MT4 Tools > Options > Expert Advisors, allow WebRequest to the journal endpoint. Attach the EA to one chart on the matching account, enable AutoTrading, and configure its connection key and endpoint fields if provided. Never enter a trading password. Input names, defaults, request format, permissions and terminal behavior cannot be verified from this compiled upload; no .mq4 source was supplied. If configuration fields are absent or Last sync does not advance, use CSV import until configuration is confirmed.
+Keep desktop MT4 connected and the computer awake. Web/mobile terminals cannot run this EA. Journal Live sync refreshes private records every 15 seconds while visible/online; it does not start or command either terminal EA.
+Test on a demo account first. Windows/macOS MT4 execution and compatibility with the ingestion endpoint remain independently unverified.
+
+MT5 WINDOWS AND MAC SETUP
 Windows: use desktop MT5. File > Open Data Folder > MQL5 > Experts opens the correct folder; do not use the Windows program installation folder.
 Mac: use the official MetaQuotes MT5 macOS installer, which configures Wine automatically. MetaQuotes lists macOS Catalina 10.15.7 or later and Apple Silicon support. The same .ex5 loads inside MT5, not directly in Finder. Inside MT5 use File > Open Data Folder > MQL5 > Experts to find the correct Wine folder, then copy publisher.ex5 there. Refresh Expert Advisors in the Navigator or restart MT5. Use the in-terminal Tools > Options > Expert Advisors menu for WebRequest permission on either OS.
 Official Mac installation: https://www.metatrader5.com/en/terminal/help/start_advanced/install_mac

@@ -1,3 +1,8 @@
+## MT4 Publisher
+- [x] Add supplied MT4 binary alongside MT5, platform-specific Windows/Mac setup and MT4 Live sync eligibility without changing ingestion or private records.
+- [x] Pass 34 Journal tests and lint; isolated desktop/390px MT4 guide, matching download filename, Mac tab, enabled sync and preserved MT5 source/download checked with no overflow. Hosted download readback was unavailable; no signed-in or real-terminal flow exercised.
+- [ ] Verify supplied MT4 EA inputs and real terminal publishing on Windows/macOS: blocked by unavailable MT4 source and terminals.
+
 ## Windows and Mac Publisher
 - [x] Review latest uploads, refresh compiled download without regressing reviewed source, and add Windows/Mac desktop installation, sleep and WebRequest guidance.
 - [x] Pass 32 journal regressions and lint; preview builds cleanly. Isolated desktop/390px setup tabs and download filename verified, with readable phone screenshot and no horizontal overflow; no private account or terminal flow exercised.

@@ -6,7 +6,7 @@ import AnalyticsDashboard from "./AnalyticsDashboard";
 import CsvImport from "./CsvImport";
 import { loadConnectedAccounts } from "@/lib/journal/accountData";
 import type { AccountTrade, BalanceSnapshot, ConnectedAccount } from "@/lib/journal/accountAnalytics";
-import { browserSyncEnvironment, startLiveSync } from "@/lib/journal/liveSync";
+import { browserSyncEnvironment, startLiveSync, supportsPublisher } from "@/lib/journal/liveSync";
 
 export default function AccountAnalytics() {
   const [accounts, setAccounts] = useState<ConnectedAccount[]>([]);
@@ -41,11 +41,11 @@ export default function AccountAnalytics() {
     return request;
   }, []);
   useEffect(() => { mounted.current = true; void load(); return () => { mounted.current = false; }; }, [load]);
-  const hasMt5 = accounts.some(account => account.platform === "MT5");
+  const hasPublisher = accounts.some(account => supportsPublisher(account.platform));
   useEffect(() => {
-    if (!liveSync || !hasMt5) return;
+    if (!liveSync || !hasPublisher) return;
     return startLiveSync(load, browserSyncEnvironment());
-  }, [liveSync, hasMt5, load]);
+  }, [liveSync, hasPublisher, load]);
 
   function viewAccount(id: string) {
     setSelection(id);
@@ -55,7 +55,7 @@ export default function AccountAnalytics() {
   const importAccount = singleSelected ? selection : accounts[0]?.id;
 
   return <div className="mt-5 space-y-5">
-    <AccountManager accounts={accounts} onChanged={load} onView={viewAccount} liveSync={liveSync && hasMt5} onLiveSyncChange={setLiveSync} refreshing={refreshing} />
+    <AccountManager accounts={accounts} onChanged={load} onView={viewAccount} liveSync={liveSync && hasPublisher} onLiveSyncChange={setLiveSync} refreshing={refreshing} />
     {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 p-4"><p className="text-sm text-foreground">{error} {accounts.length > 0 ? "Showing previously loaded records." : ""}</p><Button size="sm" variant="outline" disabled={refreshing} onClick={() => void load()}><RefreshCw className="mr-2 h-4 w-4" /> Try again</Button></div>}
     {loading ? <section className="modern-surface flex flex-col items-center rounded-2xl px-5 py-16 text-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /><p className="mt-3 text-sm text-muted-foreground">Loading your private account analytics…</p></section> : accounts.length > 0 && <div id="account-analytics" className="scroll-mt-24 space-y-5">
       <div className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-background/40 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-semibold text-foreground">Manual fallback import</p><p className="mt-1 text-xs text-muted-foreground">Import into {accounts.find(account => account.id === importAccount)?.nickname}. Select an individual account below to change the destination.</p></div>{importAccount && <CsvImport accountId={importAccount} onImported={load} />}</div>

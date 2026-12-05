@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { LIVE_SYNC_INTERVAL_MS, publisherSyncStatus, startLiveSync } from "../src/lib/journal/liveSync";
+import { LIVE_SYNC_INTERVAL_MS, publisherSyncStatus, startLiveSync, supportsPublisher } from "../src/lib/journal/liveSync";
 
 function environment() {
   let tick = () => {};
@@ -21,6 +21,13 @@ function environment() {
 const settle = async () => { await Promise.resolve(); await Promise.resolve(); };
 
 describe("journal live sync", () => {
+  it("enables Publisher reads for MT4", () => {
+    expect(supportsPublisher("MT4")).toBe(true);
+  });
+  it("preserves Publisher reads for MT5 and rejects unsupported platforms", () => {
+    expect(supportsPublisher("MT5")).toBe(true);
+    expect(supportsPublisher("MT6")).toBe(false);
+  });
   it("reads immediately, then every 15 seconds while enabled", async () => {
     const env = environment(); let reads = 0;
     const stop = startLiveSync(async () => { reads++; }, env.options);
