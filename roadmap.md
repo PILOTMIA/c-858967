@@ -1,3 +1,7 @@
+## Performance-based improvement plans
+- [x] Add evidence-based strengths, weak spots, strategy experiments, holding-time guidance and historical pip context, including losing/limited data.
+- [x] Add user-controlled risk/stop-cost lot sizing without invented execution levels or promised returns; 54 tests pass, lint/build clean, isolated desktop/390px controls verify sizing, timeframe selection and positive/loss/empty states without overflow or errors. Signed-in own-account walkthrough unavailable: no matching account session.
+
 ## Journal behavior and COT alignment
 - [x] Add button-based custom tags, tag filtering/performance, valid stop/target risk-reward metrics, win/loss streaks and closed-trade drawdown insights.
 - [x] Match trades to historical shared COT reports available at entry; summarize aligned/opposed outcomes, a transparent 60/40 behavior score and improvement guidance without claiming actual institutional status or entry signals.

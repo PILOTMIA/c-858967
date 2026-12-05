@@ -12,6 +12,7 @@ import { calculateAnalytics, combineSnapshots, emptyFilters, filterAccountTrades
 import { performanceCsv } from "@/lib/journal/performanceReport";
 import TimingPerformance from "./TimingPerformance";
 import BehaviorInsights from "./BehaviorInsights";
+import ImprovementPlan from "./ImprovementPlan";
 import CotAlignmentPanel from "./CotAlignmentPanel";
 import TradeTagEditor from "./TradeTagEditor";
 import { cleanTags, priceRiskReward, tagPerformance } from "@/lib/journal/tradingInsights";
@@ -175,6 +176,7 @@ export default function AnalyticsDashboard({ accounts, trades, snapshots, select
     </div>
 
     <BehaviorInsights trades={filtered} currency={currency} readOnly={readOnly} />
+    {!readOnly && <ImprovementPlan key={`${selection}:${filters.symbol}:${filters.direction}:${filters.tag}:${filters.from}:${filters.to}`} trades={filtered} currency={currency} timeZone={timeZone} />}
     <CotAlignmentPanel trades={filtered} currency={currency} />
     <TimingPerformance trades={filtered} currency={currency} timeZone={timeZone} onTimeZoneChange={changeTimeZone} sessionDate={sessionDate} onSessionDateChange={setSessionDate} />
 
