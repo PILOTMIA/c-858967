@@ -1,8 +1,17 @@
 MIA FX Labs — Trading Journal Publisher (MT5)
 
 COMPILED DOWNLOAD: publisher.ex5 is the supplied MT5 binary. No compilation is needed.
+The download now uses the most recently supplied publisher-2.ex5, presented as publisher.ex5 for installation. The uploaded publisher.mq5 is v1.00; the separate reviewed source remains v1.01 with its existing safety fixes. Neither source has been established as the matching build for this binary.
 In MT5 open File > Open Data Folder > MQL5 > Experts, save publisher.ex5 there, then refresh Expert Advisors in the Navigator or restart MT5. Follow connection steps 4–7 below.
 The binary has NOT been executed, audited, or matched to the reviewed source. Its build version and behavior are unverified; do not assume it includes the source fixes described below. Test on a demo account first. No MT4 binary is supplied.
+
+WINDOWS AND MAC SETUP
+Windows: use desktop MT5. File > Open Data Folder > MQL5 > Experts opens the correct folder; do not use the Windows program installation folder.
+Mac: use the official MetaQuotes MT5 macOS installer, which configures Wine automatically. MetaQuotes lists macOS Catalina 10.15.7 or later and Apple Silicon support. The same .ex5 loads inside MT5, not directly in Finder. Inside MT5 use File > Open Data Folder > MQL5 > Experts to find the correct Wine folder, then copy publisher.ex5 there. Refresh Expert Advisors in the Navigator or restart MT5. Use the in-terminal Tools > Options > Expert Advisors menu for WebRequest permission on either OS.
+Official Mac installation: https://www.metatrader5.com/en/terminal/help/start_advanced/install_mac
+Official data folder guide: https://www.metatrader5.com/en/terminal/help/start_advanced/structure
+MT5 Web, iPhone and Android cannot run this EA. Keep desktop MT5 connected with the EA attached and keep the computer awake; sleep or closing MT5 stops publishing. The journal website and CSV import can be used from Windows and Mac browsers.
+After setup, check the EA's terminal status and confirm the journal's Last sync advances. If Mac WebRequest fails, check the allowed URL, internet connection and current official MT5/Wine installation; do not disable HTTPS or certificate checks. Test on a demo account first. This environment has no Windows/macOS MT5 terminal, so platform-specific execution is not independently verified.
 
 OPTIONAL REVIEWED SOURCE: TradingJournalPublisher.mq5 (v1.01)
 

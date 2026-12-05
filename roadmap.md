@@ -1,3 +1,8 @@
+## Windows and Mac Publisher
+- [x] Review latest uploads, refresh compiled download without regressing reviewed source, and add Windows/Mac desktop installation, sleep and WebRequest guidance.
+- [x] Pass 32 journal regressions and lint; preview builds cleanly. Isolated desktop/390px setup tabs and download filename verified, with readable phone screenshot and no horizontal overflow; no private account or terminal flow exercised.
+- [ ] Independently verify the latest binary in Windows and macOS MT5: blocked by unavailable operating-system terminals and matching build evidence.
+
 ## Local trading sessions
 - [x] Replace fixed UTC windows with London, New York, Asia (Tokyo) and Sydney sessions, with DST-aware local hours and explicit overlaps.
 - [x] Add country/state/city time zone selection, device detection, retained preference and matching performance CSV.
