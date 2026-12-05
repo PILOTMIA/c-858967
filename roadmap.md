@@ -1,3 +1,8 @@
+## Journal behavior and COT alignment
+- [x] Add button-based custom tags, tag filtering/performance, valid stop/target risk-reward metrics, win/loss streaks and closed-trade drawdown insights.
+- [x] Match trades to historical shared COT reports available at entry; summarize aligned/opposed outcomes, a transparent 60/40 behavior score and improvement guidance without claiming actual institutional status or entry signals.
+- [x] Pass 59 journal tests and changed-file lint; populated real-COT desktop/390px checks cover 24 matched trades, tag filtering/editing, private-safe exports and no overflow/errors. No signed-in save or second-account walkthrough was run; ingestion and access controls were unchanged.
+
 ## MT4 Publisher
 - [x] Add supplied MT4 binary alongside MT5, platform-specific Windows/Mac setup and MT4 Live sync eligibility without changing ingestion or private records.
 - [x] Pass 34 Journal tests and lint; isolated desktop/390px MT4 guide, matching download filename, Mac tab, enabled sync and preserved MT5 source/download checked with no overflow. Hosted download readback was unavailable; no signed-in or real-terminal flow exercised.

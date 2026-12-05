@@ -1,5 +1,6 @@
 import { calculateAnalytics, netProfit, type AccountTrade, type BalanceSnapshot, type PerformanceGroup } from "./accountAnalytics";
 import { inTradingSession, localHour, sessionSchedule, TRADING_SESSIONS } from "./tradingSessions";
+import { closedTradeDrawdown, riskRewardSummary, tradeStreaks } from "./tradingInsights";
 export const HOLD_WINDOWS = ["Under 15 min", "15–60 min", "1–4 hr", "4–24 hr", "1+ days"];
 
 function summarise(rows: AccountTrade[], key: string): PerformanceGroup {
@@ -23,10 +24,13 @@ export function timingPerformance(trades: AccountTrade[], timeZone = "UTC") {
 export function performanceCsv(trades: AccountTrade[], snapshots: BalanceSnapshot[], currency: string, timeZone = "UTC", sessionDate = new Date().toISOString().slice(0, 10)) {
   const result = calculateAnalytics(trades, snapshots);
   const timing = timingPerformance(trades, timeZone);
+  const streaks = tradeStreaks(trades);
+  const closedDrawdown = closedTradeDrawdown(trades);
+  const risk = riskRewardSummary(trades);
   const rows: (string | number | null)[][] = [
     ["Section", "Metric / session", "Trades", "Wins", "Win rate (%)", "Net P&L", "Value", "Currency"],
     ["Summary", "Closed trades", result.trades, result.wins, result.winRate, result.net, null, currency],
-    ...([ ["Profit factor", result.profitFactor], ["Expectancy", result.expectancy], ["Average win", result.averageWin], ["Average loss", result.averageLoss], ["Maximum equity drawdown", result.maxDrawdown], ["Maximum equity drawdown (%)", result.maxDrawdownPct], ["Average holding time (minutes)", result.averageHoldMs == null ? null : result.averageHoldMs / 60000] ] as const).map(([key, value]) => ["Summary", key, null, null, null, null, value, currency]),
+    ...([ ["Profit factor", result.profitFactor], ["Expectancy", result.expectancy], ["Average win", result.averageWin], ["Average loss", result.averageLoss], ["Maximum equity drawdown", result.maxDrawdown], ["Maximum equity drawdown (%)", result.maxDrawdownPct], ["Closed-trade P&L drawdown", closedDrawdown.maxDrawdown], ["Current closed-trade P&L drawdown", closedDrawdown.currentDrawdown], ["Longest winning streak", streaks.longestWins], ["Longest losing streak", streaks.longestLosses], ["Average planned reward/risk ratio", risk.averagePlannedRatio], ["Average realised price R", risk.averageRealisedR], ["Trades missing valid stops", risk.missingOrInvalidStops], ["Average holding time (minutes)", result.averageHoldMs == null ? null : result.averageHoldMs / 60000] ] as const).map(([key, value]) => ["Summary", key, null, null, null, null, value, currency]),
     ...([ ["Session (overlaps included)", timing.sessions], [`Entry hour ${timeZone}`, timing.hours], ["Holding time", timing.holds] ] as const).flatMap(([section, groups]) => groups.map(group => [section, group.key, group.trades, group.wins, group.trades ? group.winRate : null, group.net, null, currency])),
     ["Time zone", timeZone, null, null, null, null, null, currency],
     ...sessionSchedule(sessionDate, timeZone).map(session => ["Session hours", `${session.name} · market-local date ${sessionDate} · ${session.hours} (${timeZone})`, null, null, null, null, null, currency]),

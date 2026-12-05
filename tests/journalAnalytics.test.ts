@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { accountStatus, calculateAnalytics, combineSnapshots, filterAccountTrades, mapCsvRows, parseCsv, suggestCsvMapping, type AccountTrade } from "../src/lib/journal/accountAnalytics";
+import { accountStatus, calculateAnalytics, combineSnapshots, emptyFilters, filterAccountTrades, mapCsvRows, parseCsv, suggestCsvMapping, type AccountTrade } from "../src/lib/journal/accountAnalytics";
 
 const trade = (overrides: Partial<AccountTrade>): AccountTrade => ({
   id: crypto.randomUUID(), accountId: "a", ticket: crypto.randomUUID(), symbol: "EURUSD", direction: "long", volume: 1,
@@ -41,10 +41,11 @@ describe("connected account analytics", () => {
     expect(result.maxDrawdownPct).toBe(20);
   });
 
-  it("filters by inclusive dates, symbol, direction and magic number", () => {
-    const rows = [trade({ ticket: "1" }), trade({ ticket: "2", symbol: "XAUUSD", direction: "short", magicNumber: "", closeTime: "2026-12-02T10:00:00Z" })];
-    expect(filterAccountTrades(rows, { from: "2026-12-01", to: "2026-12-01", symbol: "EURUSD", direction: "long", magic: "42" })).toHaveLength(1);
+  it("filters by inclusive dates, symbol, direction, magic number and custom tag", () => {
+    const rows = [trade({ ticket: "1", tags: ["Followed plan"] }), trade({ ticket: "2", symbol: "XAUUSD", direction: "short", magicNumber: "", closeTime: "2026-12-02T10:00:00Z" })];
+    expect(filterAccountTrades(rows, { from: "2026-12-01", to: "2026-12-01", symbol: "EURUSD", direction: "long", magic: "42", tag: "followed PLAN" })).toHaveLength(1);
     expect(filterAccountTrades(rows, { from: "", to: "", symbol: "all", direction: "all", magic: "No magic number" })).toHaveLength(1);
+    expect(filterAccountTrades(rows, { ...emptyFilters, tag: "Followed plan" })).toHaveLength(1);
   });
 
   it("does not add balances before an account has its first snapshot", () => {

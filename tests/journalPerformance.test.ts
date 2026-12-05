@@ -30,6 +30,13 @@ describe("journal performance summaries", () => {
     expect(csv.includes("private-")).toBe(false);
     expect(rows.find(row => row[1] === "Maximum equity drawdown")?.[6]).toBe("");
   });
+  it("exports concrete streak, closed-trade drawdown and price-risk calculations", () => {
+    const csv = performanceCsv([trade("2026-12-01T06:00:00Z", "2026-12-01T07:00:00Z")], [], "USD");
+    const rows = parseCsv(csv);
+    expect(rows.find(row => row[1] === "Longest winning streak")?.[6]).toBe("1");
+    expect(rows.find(row => row[1] === "Closed-trade P&L drawdown")?.[6]).toBe("0");
+    expect(rows.find(row => row[1] === "Trades missing valid stops")?.[6]).toBe("1");
+  });
   it("keeps empty performance unavailable and escapes spreadsheet formulas", () => {
     const rows = parseCsv(performanceCsv([], [], "=bad"));
     expect(rows[1][4]).toBe("");

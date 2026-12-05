@@ -11,6 +11,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { calculateAnalytics, combineSnapshots, emptyFilters, filterAccountTrades, formatHold, netProfit, type AccountTrade, type AnalyticsFilters, type BalanceSnapshot, type ConnectedAccount, type PerformanceGroup } from "@/lib/journal/accountAnalytics";
 import { performanceCsv } from "@/lib/journal/performanceReport";
 import TimingPerformance from "./TimingPerformance";
+import BehaviorInsights from "./BehaviorInsights";
+import CotAlignmentPanel from "./CotAlignmentPanel";
+import TradeTagEditor from "./TradeTagEditor";
+import { cleanTags, priceRiskReward, tagPerformance } from "@/lib/journal/tradingInsights";
 import { localDate, preferredTimeZone } from "@/lib/journal/tradingSessions";
 
 const selectCls = "h-11 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
@@ -21,6 +25,12 @@ const netClass = (value: number) => value > 0 ? "text-success" : value < 0 ? "te
 
 function Metric({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return <div className="rounded-xl border border-border/70 bg-background/45 p-4"><p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{label}</p><p className="mt-2 break-words font-number text-xl text-foreground sm:text-2xl">{value}</p>{detail && <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{detail}</p>}</div>;
+}
+
+function TradeRisk({ trade }: { trade: AccountTrade }) {
+  const value = priceRiskReward(trade);
+  if (!value) return <p className="rounded-lg border border-border bg-background/40 p-3 text-xs text-muted-foreground">Price R is unavailable because the imported record has no valid stop on the correct side of entry. Target R:R also needs a valid target.</p>;
+  return <div className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-background/40 p-3 text-sm"><div><p className="text-xs text-muted-foreground">Realised price R</p><p className="mt-1 font-number font-semibold text-foreground">{value.realisedR.toFixed(2)}R</p></div><div><p className="text-xs text-muted-foreground">Planned reward:risk</p><p className="mt-1 font-number font-semibold text-foreground">{value.plannedRatio == null ? "No valid target" : `1 : ${value.plannedRatio.toFixed(2)}`}</p></div></div>;
 }
 
 function PerformanceList({ groups, currency }: { groups: PerformanceGroup[]; currency: string }) {
@@ -77,7 +87,7 @@ export default function AnalyticsDashboard({ accounts, trades, snapshots, select
   const [page, setPage] = useState(1);
   const [noteTrade, setNoteTrade] = useState<AccountTrade | null>(null);
   const [notes, setNotes] = useState("");
-  const [tags, setTags] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
   const [savingNote, setSavingNote] = useState(false);
   const currencies = Array.from(new Set(accounts.map(account => account.currency))).sort();
   const selectedAccounts = accounts.filter(account => selection.startsWith("currency:") ? account.currency === selection.slice(9) : account.id === selection);
@@ -91,6 +101,7 @@ export default function AnalyticsDashboard({ accounts, trades, snapshots, select
   const analytics = useMemo(() => calculateAnalytics(filtered, filteredCurve), [filtered, filteredCurve]);
   const symbols = Array.from(new Set(selectedTrades.map(trade => trade.symbol))).sort();
   const magics = Array.from(new Set(selectedTrades.map(trade => trade.magicNumber || "No magic number"))).sort();
+  const allTags = Array.from(new Map(selectedTrades.flatMap(trade => trade.tags).map(tag => [tag.trim().toLowerCase(), tag.trim()] as const)).values()).filter(Boolean).sort((a, b) => a.localeCompare(b));
   const query = search.trim().toLowerCase();
   const history = filtered.filter(trade => !query || `${trade.ticket} ${trade.symbol} ${trade.magicNumber} ${trade.comment} ${trade.notes} ${trade.tags.join(" ")}`.toLowerCase().includes(query)).sort((a, b) => {
     const left = sort.key === "net" ? netProfit(a) : sort.key === "symbol" ? a.symbol : a.closeTime;
@@ -101,18 +112,17 @@ export default function AnalyticsDashboard({ accounts, trades, snapshots, select
   const pageSize = 10;
   const pages = Math.max(1, Math.ceil(history.length / pageSize));
   const pageRows = history.slice((page - 1) * pageSize, page * pageSize);
-  const breakdownGroups = breakdown === "symbol" ? analytics.bySymbol : breakdown === "day" ? analytics.byDay : breakdown === "hour" ? analytics.byHour : analytics.byMagic;
+  const breakdownGroups = breakdown === "symbol" ? analytics.bySymbol : breakdown === "day" ? analytics.byDay : breakdown === "hour" ? analytics.byHour : breakdown === "tag" ? tagPerformance(filtered) : analytics.byMagic;
 
   useEffect(() => { setPage(1); }, [search, filters, selection]);
   useEffect(() => { if (page > pages) setPage(pages); }, [page, pages]);
   useEffect(() => { setFilters(emptyFilters); setSearch(""); setPage(1); }, [selection]);
 
-  function openNotes(trade: AccountTrade) { setNoteTrade(trade); setNotes(trade.notes); setTags(trade.tags.join(", ")); }
+  function openNotes(trade: AccountTrade) { setNoteTrade(trade); setNotes(trade.notes); setTags(cleanTags(trade.tags)); }
   async function saveNotes() {
     if (!noteTrade || !onChanged) return;
-    const cleanTags = Array.from(new Set(tags.split(",").map(tag => tag.trim().slice(0, 30)).filter(Boolean))).slice(0, 20);
     setSavingNote(true);
-    const { error } = await supabase.from("journal_account_trades").update({ notes: notes.slice(0, 5000), tags: cleanTags }).eq("id", noteTrade.id);
+    const { error } = await supabase.from("journal_account_trades").update({ notes: notes.slice(0, 5000), tags: cleanTags(tags) }).eq("id", noteTrade.id);
     setSavingNote(false);
     if (error) { toast.error("Could not save the trade note."); return; }
     toast.success("Private trade note saved."); setNoteTrade(null); await onChanged();
@@ -139,6 +149,7 @@ export default function AnalyticsDashboard({ accounts, trades, snapshots, select
         <label className="text-xs font-semibold text-muted-foreground">To<input aria-label="Filter to date" type="date" className={`${selectCls} mt-1 w-full`} value={filters.to} onChange={event => setFilters({ ...filters, to: event.target.value })} /></label>
         <label className="text-xs font-semibold text-muted-foreground">Symbol<select aria-label="Filter symbol" className={`${selectCls} mt-1 w-full`} value={filters.symbol} onChange={event => setFilters({ ...filters, symbol: event.target.value })}><option value="all">All symbols</option>{symbols.map(symbol => <option key={symbol}>{symbol}</option>)}</select></label>
         <label className="text-xs font-semibold text-muted-foreground">Direction<select aria-label="Filter direction" className={`${selectCls} mt-1 w-full`} value={filters.direction} onChange={event => setFilters({ ...filters, direction: event.target.value })}><option value="all">Long and short</option><option value="long">Long only</option><option value="short">Short only</option></select></label>
+        <label className="text-xs font-semibold text-muted-foreground">Custom tag<select aria-label="Filter custom tag" className={`${selectCls} mt-1 w-full`} value={filters.tag ?? "all"} onChange={event => setFilters({ ...filters, tag: event.target.value })}><option value="all">All tags</option>{allTags.map(tag => <option key={tag}>{tag}</option>)}</select></label>
         {!readOnly && <label className="text-xs font-semibold text-muted-foreground">Magic number<select aria-label="Filter magic number" className={`${selectCls} mt-1 w-full`} value={filters.magic} onChange={event => setFilters({ ...filters, magic: event.target.value })}><option value="all">All magic numbers</option>{magics.map(magic => <option key={magic}>{magic}</option>)}</select></label>}
       </div>
     </section>
@@ -160,9 +171,11 @@ export default function AnalyticsDashboard({ accounts, trades, snapshots, select
       <section className="modern-surface min-w-0 overflow-hidden rounded-2xl p-4 sm:p-6"><div className="flex items-center gap-2"><BarChart3 className="h-5 w-5 text-primary" /><div><h2 className="font-semibold text-foreground">Balance and equity curve</h2><p className="text-xs text-muted-foreground">Reported snapshots{selectedAccounts.length > 1 ? ` · summed by UTC day for ${currency} accounts` : ""}</p></div></div>
         {filteredCurve.length ? <div className="mt-5 h-72 w-full sm:h-80"><ResponsiveContainer width="100%" height="100%"><LineChart data={filteredCurve.map(point => ({ ...point, label: dateLabel(point.syncedAt) }))} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}><CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" /><XAxis dataKey="label" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} tickLine={false} axisLine={{ stroke: "hsl(var(--border))" }} minTickGap={28} /><YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} tickLine={false} axisLine={{ stroke: "hsl(var(--border))" }} width={72} /><Tooltip contentStyle={{ background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))", borderRadius: 12, color: "hsl(var(--popover-foreground))" }} labelStyle={{ color: "hsl(var(--popover-foreground))" }} formatter={(value, name) => [money(Number(value), currency), name]} /><Legend wrapperStyle={{ color: "hsl(var(--foreground))" }} /><Line type="monotone" dataKey="balance" name="Balance" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={false} /><Line type="monotone" dataKey="equity" name="Equity" stroke="hsl(var(--success))" strokeWidth={2.5} dot={false} /></LineChart></ResponsiveContainer></div> : <div className="mt-5 rounded-xl border border-dashed border-border bg-background/40 px-5 py-14 text-center"><BarChart3 className="mx-auto h-7 w-7 text-muted-foreground" /><p className="mt-3 text-sm font-semibold text-foreground">No balance or equity snapshots yet</p><p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">A Publisher sync or CSV import with current balance and equity creates the curve. Trade P&amp;L is not substituted for account equity.</p></div>}
       </section>
-      <section className="modern-surface rounded-2xl p-4 sm:p-6"><div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold text-foreground">Performance breakdown</h2><p className="text-xs text-muted-foreground">Net after commission and swap</p></div><select aria-label="Performance breakdown" className={selectCls} value={breakdown} onChange={event => setBreakdown(event.target.value)}><option value="symbol">By symbol</option><option value="day">By weekday</option><option value="hour">By close hour</option>{!readOnly && <option value="magic">By magic number</option>}</select></div><div className="mt-6"><PerformanceList groups={breakdownGroups} currency={currency} /></div></section>
+      <section className="modern-surface rounded-2xl p-4 sm:p-6"><div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold text-foreground">Performance breakdown</h2><p className="text-xs text-muted-foreground">Net after commission and swap</p></div><select aria-label="Performance breakdown" className={selectCls} value={breakdown} onChange={event => setBreakdown(event.target.value)}><option value="symbol">By symbol</option><option value="day">By weekday</option><option value="hour">By close hour</option><option value="tag">By custom tag</option>{!readOnly && <option value="magic">By magic number</option>}</select></div><div className="mt-6"><PerformanceList groups={breakdownGroups} currency={currency} /></div></section>
     </div>
 
+    <BehaviorInsights trades={filtered} currency={currency} readOnly={readOnly} />
+    <CotAlignmentPanel trades={filtered} currency={currency} />
     <TimingPerformance trades={filtered} currency={currency} timeZone={timeZone} onTimeZoneChange={changeTimeZone} sessionDate={sessionDate} onSessionDateChange={setSessionDate} />
 
     <section className="modern-surface rounded-2xl p-4 sm:p-6"><div className="mb-5 flex items-center gap-2"><CalendarDays className="h-5 w-5 text-primary" /><div><h2 className="font-semibold text-foreground">Daily P&amp;L calendar</h2><p className="text-xs text-muted-foreground">Filtered closed-trade results by UTC close date</p></div></div><ProfitCalendar groups={analytics.daily} currency={currency} /></section>
@@ -175,7 +188,7 @@ export default function AnalyticsDashboard({ accounts, trades, snapshots, select
       </>}
     </section>
 
-    <Dialog open={!!noteTrade} onOpenChange={open => !open && setNoteTrade(null)}><DialogContent className="rounded-2xl sm:max-w-xl">{noteTrade && <><DialogHeader><DialogTitle>{noteTrade.symbol} · {money(netProfit(noteTrade), currency)}</DialogTitle><DialogDescription>{dateTimeLabel(noteTrade.closeTime)} · {noteTrade.direction} · {noteTrade.volume} lots</DialogDescription></DialogHeader>{readOnly ? <div className="space-y-4"><div><h3 className="text-sm font-semibold text-foreground">Trade note</h3><p className="mt-2 whitespace-pre-wrap rounded-xl border border-border bg-background/50 p-4 text-sm leading-relaxed text-foreground">{noteTrade.notes || "No note shared for this trade."}</p></div><div><h3 className="text-sm font-semibold text-foreground">Tags</h3><div className="mt-2 flex flex-wrap gap-2">{noteTrade.tags.length ? noteTrade.tags.map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>) : <span className="text-sm text-muted-foreground">No tags shared.</span>}</div></div></div> : <><label className="text-sm font-semibold text-foreground">Private trade note<Textarea className="mt-2 min-h-32" value={notes} maxLength={5000} onChange={event => setNotes(event.target.value)} placeholder="What happened? What would you repeat or change?" /></label><label className="text-sm font-semibold text-foreground">Tags<Input className="mt-2" value={tags} onChange={event => setTags(event.target.value)} placeholder="e.g. London, breakout, followed plan" /><span className="mt-1 block text-xs text-muted-foreground">Separate tags with commas. Up to 20 tags.</span></label><p className="text-xs text-muted-foreground">Notes and tags stay private unless you enable this account’s Share report option.</p><Button className="w-full" disabled={savingNote} onClick={() => void saveNotes()}>{savingNote ? "Saving note…" : "Save note and tags"}</Button></>}</>}</DialogContent></Dialog>
+    <Dialog open={!!noteTrade} onOpenChange={open => !open && setNoteTrade(null)}><DialogContent className="rounded-2xl sm:max-w-xl">{noteTrade && <><DialogHeader><DialogTitle>{noteTrade.symbol} · {money(netProfit(noteTrade), currency)}</DialogTitle><DialogDescription>{dateTimeLabel(noteTrade.closeTime)} · {noteTrade.direction} · {noteTrade.volume} lots</DialogDescription></DialogHeader>{!readOnly && <TradeRisk trade={noteTrade} />}{readOnly ? <div className="space-y-4"><div><h3 className="text-sm font-semibold text-foreground">Trade note</h3><p className="mt-2 whitespace-pre-wrap rounded-xl border border-border bg-background/50 p-4 text-sm leading-relaxed text-foreground">{noteTrade.notes || "No note shared for this trade."}</p></div><div><h3 className="text-sm font-semibold text-foreground">Tags</h3><div className="mt-2 flex flex-wrap gap-2">{noteTrade.tags.length ? noteTrade.tags.map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>) : <span className="text-sm text-muted-foreground">No tags shared.</span>}</div></div></div> : <><label className="text-sm font-semibold text-foreground">Private trade note<Textarea className="mt-2 min-h-32" value={notes} maxLength={5000} onChange={event => setNotes(event.target.value)} placeholder="What happened? What would you repeat or change?" /></label><TradeTagEditor value={tags} onChange={setTags} existing={allTags} /><p className="text-xs text-muted-foreground">Notes and tags stay private unless you enable this account’s Share report option.</p><Button className="w-full" disabled={savingNote} onClick={() => void saveNotes()}>{savingNote ? "Saving note…" : "Save note and tags"}</Button></>}</>}</DialogContent></Dialog>
 
     <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><Trophy className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> Analytics describe imported history; they do not verify broker records independently or predict future results. Weekday and hour breakdowns use UTC close times.</p>
   </div>;

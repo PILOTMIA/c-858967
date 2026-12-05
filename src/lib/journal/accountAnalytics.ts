@@ -33,10 +33,10 @@ export type AccountTrade = {
   tags: string[];
 };
 export type BalanceSnapshot = { accountId: string; balance: number; equity: number; syncedAt: string };
-export type AnalyticsFilters = { from: string; to: string; symbol: string; direction: string; magic: string };
+export type AnalyticsFilters = { from: string; to: string; symbol: string; direction: string; magic: string; tag?: string };
 
 export const netProfit = (trade: Pick<AccountTrade, "profit" | "commission" | "swap">) => trade.profit + trade.commission + trade.swap;
-export const emptyFilters: AnalyticsFilters = { from: "", to: "", symbol: "all", direction: "all", magic: "all" };
+export const emptyFilters: AnalyticsFilters = { from: "", to: "", symbol: "all", direction: "all", magic: "all", tag: "all" };
 
 export function accountStatus(lastSyncedAt: string | null, now = Date.now()) {
   if (!lastSyncedAt) return { label: "Waiting for data", tone: "muted" as const };
@@ -53,7 +53,8 @@ export function filterAccountTrades(trades: AccountTrade[], filters: AnalyticsFi
     return closed >= from && closed <= to
       && (filters.symbol === "all" || trade.symbol === filters.symbol)
       && (filters.direction === "all" || trade.direction === filters.direction)
-      && (filters.magic === "all" || (trade.magicNumber || "No magic number") === filters.magic);
+      && (filters.magic === "all" || (trade.magicNumber || "No magic number") === filters.magic)
+      && (!filters.tag || filters.tag === "all" || trade.tags.some(tag => tag.toLowerCase() === filters.tag!.toLowerCase()));
   });
 }
 
