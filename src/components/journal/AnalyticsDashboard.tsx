@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { calculateAnalytics, combineSnapshots, emptyFilters, filterAccountTrades, formatHold, netProfit, type AccountTrade, type AnalyticsFilters, type BalanceSnapshot, type ConnectedAccount, type PerformanceGroup } from "@/lib/journal/accountAnalytics";
 import { performanceCsv } from "@/lib/journal/performanceReport";
 import TimingPerformance from "./TimingPerformance";
+import { localDate, preferredTimeZone } from "@/lib/journal/tradingSessions";
 
 const selectCls = "h-11 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
 const money = (value: number | null, currency: string) => value == null ? "—" : new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 }).format(value);
@@ -64,6 +65,12 @@ export default function AnalyticsDashboard({ accounts, trades, snapshots, select
   onSelectionChange: (selection: string) => void; readOnly?: boolean; onChanged?: () => Promise<void>;
 }) {
   const [filters, setFilters] = useState<AnalyticsFilters>(emptyFilters);
+  const [timeZone, setTimeZone] = useState(preferredTimeZone);
+  const [sessionDate, setSessionDate] = useState(() => localDate(new Date(), preferredTimeZone()));
+  function changeTimeZone(zone: string) {
+    setTimeZone(zone);
+    try { localStorage.setItem("journal-time-zone", zone); } catch { /* Keep working without browser storage. */ }
+  }
   const [breakdown, setBreakdown] = useState("symbol");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<{ key: "closeTime" | "symbol" | "net"; direction: "asc" | "desc" }>({ key: "closeTime", direction: "desc" });
@@ -112,7 +119,7 @@ export default function AnalyticsDashboard({ accounts, trades, snapshots, select
   }
   function changeSort(key: typeof sort.key) { setSort(current => ({ key, direction: current.key === key && current.direction === "desc" ? "asc" : "desc" })); }
   function downloadPerformance() {
-    const url = URL.createObjectURL(new Blob(["\uFEFF", performanceCsv(filtered, filteredCurve, currency)], { type: "text/csv;charset=utf-8;" }));
+    const url = URL.createObjectURL(new Blob(["\uFEFF", performanceCsv(filtered, filteredCurve, currency, timeZone, sessionDate)], { type: "text/csv;charset=utf-8;" }));
     const link = document.createElement("a");
     link.href = url; link.download = `journal-performance-${currency}-${new Date().toISOString().slice(0, 10)}.csv`;
     link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -156,7 +163,7 @@ export default function AnalyticsDashboard({ accounts, trades, snapshots, select
       <section className="modern-surface rounded-2xl p-4 sm:p-6"><div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold text-foreground">Performance breakdown</h2><p className="text-xs text-muted-foreground">Net after commission and swap</p></div><select aria-label="Performance breakdown" className={selectCls} value={breakdown} onChange={event => setBreakdown(event.target.value)}><option value="symbol">By symbol</option><option value="day">By weekday</option><option value="hour">By close hour</option>{!readOnly && <option value="magic">By magic number</option>}</select></div><div className="mt-6"><PerformanceList groups={breakdownGroups} currency={currency} /></div></section>
     </div>
 
-    <TimingPerformance trades={filtered} currency={currency} />
+    <TimingPerformance trades={filtered} currency={currency} timeZone={timeZone} onTimeZoneChange={changeTimeZone} sessionDate={sessionDate} onSessionDateChange={setSessionDate} />
 
     <section className="modern-surface rounded-2xl p-4 sm:p-6"><div className="mb-5 flex items-center gap-2"><CalendarDays className="h-5 w-5 text-primary" /><div><h2 className="font-semibold text-foreground">Daily P&amp;L calendar</h2><p className="text-xs text-muted-foreground">Filtered closed-trade results by UTC close date</p></div></div><ProfitCalendar groups={analytics.daily} currency={currency} /></section>
 

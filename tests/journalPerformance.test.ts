@@ -5,9 +5,10 @@ import { parseCsv, type AccountTrade } from "../src/lib/journal/accountAnalytics
 const trade = (openTime: string, closeTime: string, profit = 100): AccountTrade => ({ id: "private-id", accountId: "private-account", ticket: "private-ticket", symbol: "EURUSD", direction: "long", volume: 1, openTime, closeTime, openPrice: 1.1, closePrice: 1.2, sl: null, tp: null, profit, commission: -5, swap: -1, magicNumber: "private-magic", comment: "private-comment", notes: "private-notes", tags: ["private-tag"] });
 
 describe("journal performance summaries", () => {
-  it("groups by UTC entry time, not close time, and includes costs in win rates", () => {
+  it("groups by market-local session entry time, not close time, and includes costs in win rates", () => {
     const result = timingPerformance([trade("2026-12-01T06:00:00Z", "2026-12-01T18:00:00Z"), trade("2026-12-01T11:00:00Z", "2026-12-01T18:00:00Z", 4)]);
-    expect(result.sessions[1]).toMatchObject({ trades: 2, wins: 1, winRate: 50, net: 92 });
+    expect(result.sessions[0]).toMatchObject({ trades: 1, wins: 0, winRate: 0, net: -2 });
+    expect(result.sessions[2]).toMatchObject({ trades: 1, wins: 1, winRate: 100, net: 94 });
     expect(result.sessions[3].trades).toBe(0);
     expect(result.hours[6].net).toBe(94);
   });

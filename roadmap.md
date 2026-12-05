@@ -1,3 +1,8 @@
+## Local trading sessions
+- [ ] Replace fixed UTC windows with London, New York, Asia (Tokyo) and Sydney sessions, with DST-aware local hours and explicit overlaps.
+- [ ] Add country/state/city time zone selection, device detection, retained preference and matching performance CSV.
+- [ ] Verify session boundaries, DST changes, overnight dates, exports and desktop/phone selection.
+
 ## Journal performance and publication
 - [x] Add entry-time session/hour win rates, holding-time breakdowns and filtered performance-summary CSV.
 - [x] Pass 21 tests and populated test-data desktop/phone views, filters and downloaded CSV; no overflow or page errors. Signed-in real-data walkthrough was not verified because temporary test-member creation was declined.
