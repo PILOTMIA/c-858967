@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, CalendarDays, ChevronLeft, ChevronRight, Clock3, NotebookPen, Search, Trophy } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, CalendarDays, ChevronLeft, ChevronRight, Download, NotebookPen, Search, Trophy } from "lucide-react";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { calculateAnalytics, combineSnapshots, emptyFilters, filterAccountTrades, formatHold, netProfit, type AccountTrade, type AnalyticsFilters, type BalanceSnapshot, type ConnectedAccount, type PerformanceGroup } from "@/lib/journal/accountAnalytics";
+import { performanceCsv } from "@/lib/journal/performanceReport";
+import TimingPerformance from "./TimingPerformance";
 
 const selectCls = "h-11 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
 const money = (value: number | null, currency: string) => value == null ? "—" : new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 }).format(value);
@@ -32,7 +34,7 @@ function PerformanceList({ groups, currency }: { groups: PerformanceGroup[]; cur
 
 function ProfitCalendar({ groups, currency }: { groups: PerformanceGroup[]; currency: string }) {
   const values = useMemo(() => new Map(groups.map(group => [group.key, group])), [groups]);
-  const latest = groups.length ? groups.map(group => group.key).sort().at(-1)! : new Date().toISOString().slice(0, 10);
+  const latest = groups.map(group => group.key).sort().at(-1) ?? new Date().toISOString().slice(0, 10);
   const [month, setMonth] = useState(latest.slice(0, 7));
   useEffect(() => { if (groups.length) setMonth(latest.slice(0, 7)); }, [groups.length, latest]);
   const [year, monthNumber] = month.split("-").map(Number);
@@ -109,6 +111,13 @@ export default function AnalyticsDashboard({ accounts, trades, snapshots, select
     toast.success("Private trade note saved."); setNoteTrade(null); await onChanged();
   }
   function changeSort(key: typeof sort.key) { setSort(current => ({ key, direction: current.key === key && current.direction === "desc" ? "asc" : "desc" })); }
+  function downloadPerformance() {
+    const url = URL.createObjectURL(new Blob(["\uFEFF", performanceCsv(filtered, filteredCurve, currency)], { type: "text/csv;charset=utf-8;" }));
+    const link = document.createElement("a");
+    link.href = url; link.download = `journal-performance-${currency}-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast.success("Performance summary downloaded. Current filters applied; no trade notes or identifiers included.");
+  }
 
   if (!selectedAccounts.length) return <section className="modern-surface rounded-2xl p-8 text-center"><BarChart3 className="mx-auto h-8 w-8 text-primary" /><h2 className="mt-3 text-xl text-foreground">Choose an account to view analytics</h2><p className="mt-2 text-sm text-muted-foreground">Add an account above, then import a CSV or connect the Publisher EA.</p></section>;
 
@@ -116,7 +125,7 @@ export default function AnalyticsDashboard({ accounts, trades, snapshots, select
     <section className="modern-surface rounded-2xl p-4 sm:p-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Performance analytics</p><h2 className="mt-1 text-xl text-foreground">{selectedAccounts.length > 1 ? `Combined ${currency} accounts` : selectedAccounts[0].nickname}</h2><p className="mt-1 text-sm text-muted-foreground">Closed trades · Net P&amp;L includes profit, commission and swap{readOnly ? " · Public read-only report" : ""}</p></div>
-        {!readOnly && <label className="text-xs font-semibold text-muted-foreground">Account view<select aria-label="Analytics account" className={`${selectCls} mt-1 w-full lg:w-64`} value={selection} onChange={event => onSelectionChange(event.target.value)}>{currencies.map(code => <option key={code} value={`currency:${code}`}>All {code} accounts</option>)}{accounts.map(account => <option key={account.id} value={account.id}>{account.nickname} · {account.currency}</option>)}</select></label>}
+        {!readOnly && <div className="flex flex-col gap-3 sm:flex-row sm:items-end"><label className="text-xs font-semibold text-muted-foreground">Account view<select aria-label="Analytics account" className={`${selectCls} mt-1 w-full lg:w-64`} value={selection} onChange={event => onSelectionChange(event.target.value)}>{currencies.map(code => <option key={code} value={`currency:${code}`}>All {code} accounts</option>)}{accounts.map(account => <option key={account.id} value={account.id}>{account.nickname} · {account.currency}</option>)}</select></label><Button variant="outline" disabled={!filtered.length} onClick={downloadPerformance}><Download className="mr-2 h-4 w-4" />Performance CSV</Button></div>}
       </div>
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <label className="text-xs font-semibold text-muted-foreground">From<input aria-label="Filter from date" type="date" className={`${selectCls} mt-1 w-full`} value={filters.from} onChange={event => setFilters({ ...filters, from: event.target.value })} /></label>
@@ -146,6 +155,8 @@ export default function AnalyticsDashboard({ accounts, trades, snapshots, select
       </section>
       <section className="modern-surface rounded-2xl p-4 sm:p-6"><div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold text-foreground">Performance breakdown</h2><p className="text-xs text-muted-foreground">Net after commission and swap</p></div><select aria-label="Performance breakdown" className={selectCls} value={breakdown} onChange={event => setBreakdown(event.target.value)}><option value="symbol">By symbol</option><option value="day">By weekday</option><option value="hour">By close hour</option>{!readOnly && <option value="magic">By magic number</option>}</select></div><div className="mt-6"><PerformanceList groups={breakdownGroups} currency={currency} /></div></section>
     </div>
+
+    <TimingPerformance trades={filtered} currency={currency} />
 
     <section className="modern-surface rounded-2xl p-4 sm:p-6"><div className="mb-5 flex items-center gap-2"><CalendarDays className="h-5 w-5 text-primary" /><div><h2 className="font-semibold text-foreground">Daily P&amp;L calendar</h2><p className="text-xs text-muted-foreground">Filtered closed-trade results by UTC close date</p></div></div><ProfitCalendar groups={analytics.daily} currency={currency} /></section>
 

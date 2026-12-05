@@ -1,7 +1,7 @@
 ## Journal performance and publication
-- [ ] Add entry-time session/hour win rates, holding-time breakdowns and filtered performance-summary CSV.
-- [ ] Test calculations, exports and populated desktop/phone views.
-- [ ] Check security and request publishing of the updated site.
+- [x] Add entry-time session/hour win rates, holding-time breakdowns and filtered performance-summary CSV.
+- [x] Pass 21 tests and populated test-data desktop/phone views, filters and downloaded CSV; no overflow or page errors. Signed-in real-data walkthrough was not verified because temporary test-member creation was declined.
+- [ ] Check security and request publishing of the updated site (basic checks passed; publishing pending).
 
 ## Pair-tool calculation audit
 - [x] Check all 72 currency orientations: preserve selected price direction, compose exact relative/inverse returns, use shared COT score scales and measured contract shares, and match history by full report dates.
