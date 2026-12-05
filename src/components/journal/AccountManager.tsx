@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Copy, Download, ExternalLink, KeyRound, Plus, Radio, Share2, ShieldCheck } from "lucide-react";
+import { Copy, Download, ExternalLink, KeyRound, Loader2, Pause, Plus, Radio, Share2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { accountStatus, type ConnectedAccount } from "@/lib/journal/accountAnalytics";
 import { callAccountFunction, publisherEndpoint, readAccount } from "@/lib/journal/accountData";
 import publisherBinary from "@/assets/publisher.ex5.asset.json";
+import { publisherSyncStatus } from "@/lib/journal/liveSync";
 
 const inputCls = "mt-2 h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
 const maskAccount = (value: string) => value.length <= 4 ? "••••" : `${"•".repeat(Math.min(8, value.length - 4))}${value.slice(-4)}`;
@@ -18,7 +19,7 @@ async function copy(value: string, label: string) {
   catch { toast.error("Copy was blocked. Select the value and copy it manually."); }
 }
 
-export default function AccountManager({ accounts, onChanged, onView }: { accounts: ConnectedAccount[]; onChanged: () => Promise<void>; onView: (id: string) => void }) {
+export default function AccountManager({ accounts, onChanged, onView, liveSync, onLiveSyncChange, refreshing }: { accounts: ConnectedAccount[]; onChanged: () => Promise<void>; onView: (id: string) => void; liveSync: boolean; onLiveSyncChange: (enabled: boolean) => void; refreshing: boolean }) {
   const [addOpen, setAddOpen] = useState(false);
   const [form, setForm] = useState({ nickname: "", platform: "MT5", broker_name: "", account_number: "", currency: "USD" });
   const [busy, setBusy] = useState(false);
@@ -59,8 +60,9 @@ export default function AccountManager({ accounts, onChanged, onView }: { accoun
           <h2 id="accounts-heading" className="mt-1 text-xl text-foreground">Connected accounts</h2>
           <p className="mt-1 text-sm text-muted-foreground">Import trading history without sharing your trading password.</p>
         </div>
-        <Button onClick={() => setAddOpen(true)}><Plus className="mr-2 h-4 w-4" /> Add Account</Button>
+        <div className="flex flex-wrap gap-2"><Button variant={liveSync ? "default" : "outline"} aria-pressed={liveSync} disabled={!accounts.some(account => account.platform === "MT5")} onClick={() => onLiveSyncChange(!liveSync)}>{liveSync ? <Pause className="mr-2 h-4 w-4" /> : <Radio className="mr-2 h-4 w-4" />}{liveSync ? "Pause live sync" : "Live sync"}</Button><Button onClick={() => setAddOpen(true)}><Plus className="mr-2 h-4 w-4" /> Add Account</Button></div>
       </div>
+      {liveSync && <div className="mt-4 flex items-start gap-3 border-l-2 border-primary pl-3" role="status">{refreshing ? <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-primary" /> : <Radio className="mt-0.5 h-4 w-4 shrink-0 text-primary" />}<div><p className="text-sm font-semibold text-foreground">{refreshing ? "Checking for incoming trades…" : "Live sync on"}</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Keep MT5 open and connected, with the Publisher EA attached and configured. This page checks every 15 seconds while visible and online; the EA sends on its own schedule. Pausing here stops page refreshes, not the EA.</p></div></div>}
 
       {accounts.length === 0 ? <div className="mt-6 rounded-xl border border-dashed border-border bg-background/40 px-5 py-10 text-center">
         <Radio className="mx-auto h-7 w-7 text-primary" />
@@ -68,7 +70,7 @@ export default function AccountManager({ accounts, onChanged, onView }: { accoun
         <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">Add an MT4 or MT5 account to create its private connection key. You can also use the CSV import after adding it.</p>
       </div> : <div className="mt-6 grid gap-4 lg:grid-cols-2">
         {accounts.map(account => {
-          const status = accountStatus(account.lastSyncedAt);
+          const status = liveSync && account.platform === "MT5" ? publisherSyncStatus(account.lastSyncedAt) : accountStatus(account.lastSyncedAt);
           const shareUrl = `${window.location.origin}/journal/shared/${account.shareToken}`;
           return <article key={account.id} className="rounded-xl border border-border/70 bg-background/45 p-4 sm:p-5">
             <div className="flex items-start justify-between gap-3">

@@ -24,3 +24,4 @@
 - The Metals gold COT section labels its CFTC report type (Disaggregated, Managed Money) and shows observed weekly rows only; unavailable rate panels sit below it and show explanations instead of blank charts.
 - Password recovery uses public forgot/reset routes and a recovery-link/session check before updating the password; recovery updates omit current_password so emailed resets work independently of Journal access.
 - Publisher downloads keep reviewed MT5 source in public/downloads and supplied binaries in the asset flow; never imply binary/source equivalence or verified terminal behavior without a matching build and terminal test.
+- Journal Live sync polls private reads while visible/online, deduplicates requests and uses observed sync timestamps; it cannot start, stop or command a user's terminal EA.

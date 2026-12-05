@@ -64,6 +64,7 @@
 - [x] Verify trade guidance, history, charts, mobile layouts, edge functions, and data-health states.
 
 ## Connected-account analytics
+- [x] Add opt-in Live sync with safe foreground polling, pause, observed Publisher status and refresh error preservation; no terminal control or trading commands.
 - [x] Replace the Publisher placeholder with reviewed MT5 source and download/setup instructions; keep MT4 on CSV and disclose timestamp/reversal limitations.
 - [x] Add supplied publisher.ex5 through the asset flow and simplify installation; download matches all 20,612 uploaded bytes, 19 journal tests pass, and preview builds cleanly. Signed-in guide remains unverified; reviewed source stays separate from the unverified binary.
 - [ ] Verify Publisher binary/source equivalence and sync in a real MT5 demo terminal: blocked by unavailable MetaEditor/terminal and matching build evidence.
