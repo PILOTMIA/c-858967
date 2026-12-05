@@ -64,6 +64,8 @@
 - [x] Verify trade guidance, history, charts, mobile layouts, edge functions, and data-health states.
 
 ## Connected-account analytics
+- [x] Replace the Publisher placeholder with reviewed MT5 source and download/setup instructions; keep MT4 on CSV and disclose timestamp/reversal limitations.
+- [ ] Compile and verify Publisher in a real MT5 demo terminal: blocked by unavailable MetaEditor/terminal in this environment.
 - [x] Add private MT4/MT5 accounts, one-time hashed connection keys, setup guide and sync status.
 - [x] Build authenticated/API-key ingestion with duplicate-safe trades, balance/equity snapshots and CSV column mapping.
 - [x] Add per-account and same-currency combined analytics, filters, history, calendar, notes/tags and optional shared reports; shared reports include notes/tags but never account numbers, tickets, comments, magic numbers or credentials.

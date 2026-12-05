@@ -23,3 +23,4 @@
 - Central bank rates, decisions and meeting dates live only in `src/lib/centralBankData.ts`, transcribed from official bank sites with a verified-as-of date; no invented forecasts, probabilities or relative "hours ago" timestamps — keeps policy data traceable.
 - The Metals gold COT section labels its CFTC report type (Disaggregated, Managed Money) and shows observed weekly rows only; unavailable rate panels sit below it and show explanations instead of blank charts.
 - Password recovery uses public forgot/reset routes and a recovery-link/session check before updating the password; recovery updates omit current_password so emailed resets work independently of Journal access.
+- Publisher downloads are versioned MT5 source in public/downloads, separate from chart reviews; unsupported reversal histories pause sync and source-only downloads never imply a verified terminal binary.
