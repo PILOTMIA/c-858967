@@ -1,3 +1,8 @@
+## Journal performance and publication
+- [ ] Add entry-time session/hour win rates, holding-time breakdowns and filtered performance-summary CSV.
+- [ ] Test calculations, exports and populated desktop/phone views.
+- [ ] Check security and request publishing of the updated site.
+
 ## Pair-tool calculation audit
 - [x] Check all 72 currency orientations: preserve selected price direction, compose exact relative/inverse returns, use shared COT score scales and measured contract shares, and match history by full report dates.
 - [x] Fix missing-input scoring, inconsistent net labels, pip conversion and negative/blank inputs. All 67 tests passed; browser checks verified JPYUSD/USDJPY prices, GBPJPY 58.1% measured share, EURUSD and JPY pip/stop values, invalid inputs and readable phone calculator; no page errors. FRED observations remain unavailable and excluded.
