@@ -1,3 +1,7 @@
+## Lot-size assumptions and signed-in persistence check
+- [x] Clarify the balance, pip-cost, fee and broker-limit assumptions; place a prominent non-guarantee risk warning directly below the estimated size.
+- [ ] Verify real signed-in plan/session save and reload: temporary test accounts are disallowed and no auth account matches the requesting user. No other trader's data may be used.
+
 ## Private 60-session compounding roadmap
 - [x] Audit all 549 workbook formulas and add an adjustable 60-session growth/withdrawal schedule, actual session balances and broker-cost lot sizing; omit stale caches, tax estimates and typed lot/leverage recommendations.
 - [x] Add owner-only plan persistence, observed account balance resizing, opt-in foreground refresh, confirmed session recording and a Journal Compounding view.
