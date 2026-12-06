@@ -43,6 +43,13 @@
       "when": 1796432574254,
       "tag": "0005_add_atomic_journal_trade_ingestion",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796527380870,
+      "tag": "0006_journal_compounding_plans",
+      "breakpoints": true
     }
   ]
 }

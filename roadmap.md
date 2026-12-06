@@ -1,3 +1,8 @@
+## Private 60-session compounding roadmap
+- [ ] Audit the uploaded workbook formulas and add an adjustable growth/withdrawal schedule, actual session balances and risk/stop-cost lot sizing.
+- [ ] Save owner-only plans, connect observed account balances to resizing without auto-completing sessions, and add a Journal Compounding view.
+- [ ] Test workbook examples, balance increases/decreases, private save/reload and phone/desktop interactions; report unavailable checks.
+
 ## Journal focus and learning quests
 - [x] Simplify account analytics into Overview, Performance & COT, and Trade Log; add pair focus and daily trade inspector.
 - [x] Add reflection-based quests without rewarding profits, risk or trading frequency; 57 tests and lint pass, preview build clean. Isolated test-data desktop/390px checks cover day totals, pair filters, review opening, search and rendered chart without overflow/errors.

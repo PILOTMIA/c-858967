@@ -356,6 +356,33 @@ export type Database = {
           },
         ]
       }
+      journal_compounding_plans: {
+        Row: {
+          owner_id: string
+          plan: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          owner_id: string
+          plan: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          owner_id?: string
+          plan?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "journal_compounding_plans_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       news_sentiment_history: {
         Row: {
           articles: number

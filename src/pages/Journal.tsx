@@ -42,6 +42,7 @@ import { filterTrades, journalCsv, normaliseTrade, type JournalFilter, type Jour
 import { journalProgress } from "@/lib/journal/progress";
 import JournalJourney from "@/components/journal/JournalJourney";
 import AccountAnalytics from "@/components/journal/AccountAnalytics";
+import JournalCompounding from "@/components/journal/JournalCompounding";
 
 type FormValues = {
   symbol: string;
@@ -160,7 +161,7 @@ function FormSection({ number, title, description, children }: { number: string;
 
 export default function Journal() {
   const [userId, setUserId] = useState<string | null | undefined>(undefined);
-  const [view, setView] = useState<"review" | "journal" | "accounts">("review");
+  const [view, setView] = useState<"review" | "journal" | "accounts" | "compounding">("review");
   const location = useLocation();
   const navigate = useNavigate();
   const [file, setFile] = useState<File | null>(null);
@@ -194,14 +195,15 @@ export default function Journal() {
   const pickFileRef = useRef<(file: File) => Promise<boolean>>(async () => false);
 
   useEffect(() => {
-    if (location.pathname === "/journal/accounts") setView("accounts");
+    if (location.pathname === "/journal/compounding") setView("compounding");
+    else if (location.pathname === "/journal/accounts") setView("accounts");
     else if (location.pathname === "/journal/reviews") setView("journal");
     else if (location.pathname === "/journal" || location.pathname === "/journal/") setView("review");
   }, [location.pathname]);
 
-  function changeView(next: "review" | "journal" | "accounts") {
+  function changeView(next: "review" | "journal" | "accounts" | "compounding") {
     setView(next);
-    navigate(next === "accounts" ? "/journal/accounts" : next === "journal" ? "/journal/reviews" : "/journal");
+    navigate(next === "compounding" ? "/journal/compounding" : next === "accounts" ? "/journal/accounts" : next === "journal" ? "/journal/reviews" : "/journal");
   }
 
   useEffect(() => {
@@ -556,7 +558,7 @@ export default function Journal() {
               </p>
             </div>
           </div>
-          <div className="grid grid-cols-3 rounded-xl border border-border/70 bg-background/70 p-1" role="tablist" aria-label="Journal views">
+          <div className="grid grid-cols-2 gap-1 rounded-xl border border-border/70 bg-background/70 p-1 sm:grid-cols-4" role="tablist" aria-label="Journal views">
             <button
               type="button"
               role="tab"
@@ -585,20 +587,21 @@ export default function Journal() {
             >
               <BarChart3 className="h-4 w-4" /> Accounts
             </button>
+            <Button role="tab" aria-selected={view === "compounding"} variant={view === "compounding" ? "default" : "ghost"} className="h-11 gap-2 px-2 text-xs sm:text-sm" onClick={() => changeView("compounding")}><TrendingUp className="h-4 w-4" />Compounding</Button>
           </div>
         </div>
       </header>
 
-      {view !== "accounts" && <section className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Journal summary">
+      {(view === "review" || view === "journal") && <section className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Journal summary">
         <StatCard icon={<BookOpen className="h-5 w-5" />} label="Active" value={activeCount} detail="Saved reviews" />
         <StatCard icon={<CircleDashed className="h-5 w-5" />} label="Open" value={openCount} detail="Real trade plans" />
         <StatCard icon={<Sparkles className="h-5 w-5" />} label="Samples" value={sampleCount} detail="Practice reviews" />
         <StatCard icon={<Archive className="h-5 w-5" />} label="Archived" value={archivedCount} detail="Restorable anytime" />
       </section>}
 
-      {view !== "accounts" && <JournalJourney progress={progress} />}
+      {(view === "review" || view === "journal") && <JournalJourney progress={progress} />}
 
-      {view === "accounts" ? <AccountAnalytics /> : view === "review" ? (
+      {view === "compounding" && userId ? <JournalCompounding ownerId={userId} /> : view === "accounts" ? <AccountAnalytics /> : view === "review" ? (
         <>
           <ol className={`${panelCls} mt-5 grid gap-2 p-3 sm:grid-cols-3`} aria-label="Review progress">
             {[
