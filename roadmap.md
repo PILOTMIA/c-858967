@@ -1,6 +1,7 @@
 ## Journal focus and learning quests
-- [ ] Simplify account analytics into Overview, Performance & COT, and Trade Log; add pair focus and daily trade inspector.
-- [ ] Add reflection-based quests without rewarding profits, risk or trading frequency; test calculations and desktop/phone interactions.
+- [x] Simplify account analytics into Overview, Performance & COT, and Trade Log; add pair focus and daily trade inspector.
+- [x] Add reflection-based quests without rewarding profits, risk or trading frequency; 57 tests and lint pass, preview build clean. Isolated test-data desktop/390px checks cover day totals, pair filters, review opening, search and rendered chart without overflow/errors.
+- [ ] Verify signed-in account data and note-save readback: no matching owner session; temporary test-account creation was declined.
 
 ## Performance-based improvement plans
 - [x] Add evidence-based strengths, weak spots, strategy experiments, holding-time guidance and historical pip context, including losing/limited data.
