@@ -1,3 +1,8 @@
+## Simpler Journal flow
+- [x] Add a guided Journal home that separates chart reviews, connected-account analytics and compounding into clear tasks.
+- [x] Reduce competing panels, preserve gamification in collapsed detail, and make routes/next steps consistent on desktop and phones.
+- [x] Pass 90 Journal tests and isolated mock-data browser checks without touching trader records or creating accounts; real signed-in persistence remains covered by the existing access limitation below.
+
 ## Lot-size assumptions and signed-in persistence check
 - [x] Clarify the balance, pip-cost, fee and broker-limit assumptions; place a prominent non-guarantee risk warning directly below the estimated size.
 - [ ] Verify real signed-in plan/session save and reload: temporary test accounts are disallowed and no auth account matches the requesting user. No other trader's data may be used.

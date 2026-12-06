@@ -55,6 +55,11 @@ export default function AccountAnalytics() {
   const importAccount = singleSelected ? selection : accounts[0]?.id;
 
   return <div className="mt-5 space-y-5">
+    <ol className="grid gap-2 rounded-2xl border border-border/70 bg-background/40 p-3 sm:grid-cols-3" aria-label="Account analytics steps">
+      <li className="rounded-lg px-3 py-2"><span className="text-xs font-semibold text-primary">1 · Add your account</span><p className="mt-1 text-xs text-muted-foreground">Create a private MT4 or MT5 connection.</p></li>
+      <li className="rounded-lg px-3 py-2"><span className="text-xs font-semibold text-primary">2 · Bring in your history</span><p className="mt-1 text-xs text-muted-foreground">Use the Publisher EA or a CSV import.</p></li>
+      <li className="rounded-lg px-3 py-2"><span className="text-xs font-semibold text-primary">3 · Review and reflect</span><p className="mt-1 text-xs text-muted-foreground">Start with Overview, then explore Performance &amp; COT and Trade Log.</p></li>
+    </ol>
     <AccountManager accounts={accounts} onChanged={load} onView={viewAccount} liveSync={liveSync && hasPublisher} onLiveSyncChange={setLiveSync} refreshing={refreshing} />
     {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 p-4"><p className="text-sm text-foreground">{error} {accounts.length > 0 ? "Showing previously loaded records." : ""}</p><Button size="sm" variant="outline" disabled={refreshing} onClick={() => void load()}><RefreshCw className="mr-2 h-4 w-4" /> Try again</Button></div>}
     {loading ? <section className="modern-surface flex flex-col items-center rounded-2xl px-5 py-16 text-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /><p className="mt-3 text-sm text-muted-foreground">Loading your private account analytics…</p></section> : accounts.length > 0 && <div id="account-analytics" className="scroll-mt-24 space-y-5">

@@ -67,7 +67,7 @@ export default function AccountManager({ accounts, onChanged, onView, liveSync, 
           <h2 id="accounts-heading" className="mt-1 text-xl text-foreground">Connected accounts</h2>
           <p className="mt-1 text-sm text-muted-foreground">Import trading history without sharing your trading password.</p>
         </div>
-        <div className="flex flex-wrap gap-2"><Button variant={liveSync ? "default" : "outline"} aria-pressed={liveSync} disabled={!accounts.some(account => supportsPublisher(account.platform))} onClick={() => onLiveSyncChange(!liveSync)}>{liveSync ? <Pause className="mr-2 h-4 w-4" /> : <Radio className="mr-2 h-4 w-4" />}{liveSync ? "Pause live sync" : "Live sync"}</Button><Button onClick={() => setAddOpen(true)}><Plus className="mr-2 h-4 w-4" /> Add Account</Button></div>
+        <div className="flex flex-wrap gap-2"><Button variant={liveSync ? "default" : "outline"} aria-pressed={liveSync} disabled={!accounts.some(account => supportsPublisher(account.platform))} onClick={() => onLiveSyncChange(!liveSync)}>{liveSync ? <Pause className="mr-2 h-4 w-4" /> : <Radio className="mr-2 h-4 w-4" />}{liveSync ? "Pause live sync" : "Live sync"}</Button><Button onClick={() => setAddOpen(true)}><Plus className="mr-2 h-4 w-4" /> Add account</Button></div>
       </div>
       {liveSync && <div className="mt-4 flex items-start gap-3 border-l-2 border-primary pl-3" role="status">{refreshing ? <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-primary" /> : <Radio className="mt-0.5 h-4 w-4 shrink-0 text-primary" />}<div><p className="text-sm font-semibold text-foreground">{refreshing ? "Checking for incoming trades…" : "Live sync on"}</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Keep MT4 or MT5 open and connected, with the Publisher EA attached and configured. This page checks every 15 seconds while visible and online; the EA sends on its own schedule. Pausing here stops page refreshes, not the EA.</p></div></div>}
 
@@ -75,6 +75,8 @@ export default function AccountManager({ accounts, onChanged, onView, liveSync, 
         <Radio className="mx-auto h-7 w-7 text-primary" />
         <h3 className="mt-3 font-semibold text-foreground">No connected accounts yet</h3>
         <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">Add an MT4 or MT5 account to create its private connection key. You can also use the CSV import after adding it.</p>
+        <Button className="mt-5" onClick={() => setAddOpen(true)}><Plus className="mr-2 h-4 w-4" /> Add your first account</Button>
+        <p className="mt-3 text-xs text-muted-foreground">Never enter your trading password.</p>
       </div> : <div className="mt-6 grid gap-4 lg:grid-cols-2">
         {accounts.map(account => {
           const status = liveSync && supportsPublisher(account.platform) ? publisherSyncStatus(account.lastSyncedAt) : accountStatus(account.lastSyncedAt);
