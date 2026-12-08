@@ -1,5 +1,7 @@
 import { ArrowUpIcon, ArrowDownIcon, TrendingUpIcon, DollarSign, Bitcoin, Euro } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { motion, useReducedMotion } from "motion/react";
+import { AnimatedNumber } from "@/components/landing/LandingReveal";
 
 interface Stat {
   value: number;
@@ -12,6 +14,11 @@ interface MarketData {
   btc: Stat & { source: string };
   eurUsd: Stat & { source: string };
   fetchedAt: number;
+}
+
+interface ForexPriceResponse {
+  rates?: Record<string, { rate?: number; source?: string }>;
+  history?: Record<string, { date: string; close: number }[]>;
 }
 
 const ANON =
@@ -35,7 +42,7 @@ async function fetchMarketData(): Promise<MarketData> {
   // 1) Forex rates (today + 45d) from our edge function
   const fxUrl = `https://xkgsugennbdatwmetnxx.supabase.co/functions/v1/forex-prices?pairs=EURUSD,USDJPY,GBPUSD,USDCAD,USDSEK,USDCHF&history=true`;
   const fxRes = await fetch(fxUrl, { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` } });
-  const fx: any = await fxRes.json().catch(() => ({}));
+  const fx = await fxRes.json().catch(() => ({})) as ForexPriceResponse;
 
   const rate = (p: string) => Number(fx?.rates?.[p]?.rate);
   const yday = (p: string): number | undefined => {
@@ -116,23 +123,29 @@ const Card = ({
   label,
   Icon,
   value,
+  format,
   changePercent,
   source,
 }: {
   label: string;
   Icon: typeof DollarSign;
-  value: string;
+  value: number;
+  format: (value: number) => string;
   changePercent: number;
   source: string;
 }) => {
   const up = changePercent >= 0;
   return (
-    <div className="glass-card p-6 rounded-lg">
+    <motion.div
+      className="glass-card rounded-xl p-6"
+      variants={{ hidden: { opacity: 0, y: 22 }, visible: { opacity: 1, y: 0 } }}
+      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+    >
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-medium text-muted-foreground">{label}</h3>
         <Icon className={`w-4 h-4 ${up ? "text-success" : "text-warning"}`} />
       </div>
-      <p className="text-2xl font-semibold mt-2 tabular-nums">{value}</p>
+      <p className="text-2xl font-semibold mt-2 tabular-nums"><AnimatedNumber value={value} format={format} /></p>
       <div className="flex items-center justify-between mt-1">
         <span className={`text-sm flex items-center gap-1 ${up ? "text-success" : "text-warning"}`}>
           {up ? <ArrowUpIcon className="w-3 h-3" /> : <ArrowDownIcon className="w-3 h-3" />}
@@ -140,11 +153,12 @@ const Card = ({
         </span>
         <span className="text-[10px] text-muted-foreground truncate ml-2">Source: {source}</span>
       </div>
-    </div>
+    </motion.div>
   );
 };
 
 const MarketStats = () => {
+  const reduceMotion = useReducedMotion();
   const { data, isLoading, dataUpdatedAt } = useQuery({
     queryKey: ["marketStats"],
     queryFn: fetchMarketData,
@@ -171,30 +185,39 @@ const MarketStats = () => {
     Number.isFinite(n) ? (n as number).toFixed(d) : "—";
 
   return (
-    <div className="mb-8 animate-fade-in">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div className="mb-8">
+      <motion.div
+        className="grid grid-cols-1 gap-4 md:grid-cols-3"
+        initial={reduceMotion ? false : "hidden"}
+        whileInView={reduceMotion ? undefined : "visible"}
+        viewport={{ once: true, amount: 0.2 }}
+        variants={{ visible: { transition: { staggerChildren: 0.1 } } }}
+      >
         <Card
           label="US Dollar Index (DXY)"
           Icon={DollarSign}
-          value={data.usdIndex.value.toFixed(2)}
+          value={data.usdIndex.value}
+          format={(value) => value.toFixed(2)}
           changePercent={data.usdIndex.changePercent}
           source={data.usdIndex.source}
         />
         <Card
           label="Bitcoin"
           Icon={Bitcoin}
-          value={`$${data.btc.value.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
+          value={data.btc.value}
+          format={(value) => `$${value.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
           changePercent={data.btc.changePercent}
           source={data.btc.source}
         />
         <Card
           label="EUR/USD"
           Icon={Euro}
-          value={data.eurUsd.value.toFixed(4)}
+          value={data.eurUsd.value}
+          format={(value) => value.toFixed(4)}
           changePercent={data.eurUsd.changePercent}
           source={data.eurUsd.source}
         />
-      </div>
+      </motion.div>
       <div className="text-[10px] text-muted-foreground mt-2 flex items-center gap-2">
         <TrendingUpIcon className="w-3 h-3" />
         Auto-refreshes every 30s · Last updated {ageSec}s ago

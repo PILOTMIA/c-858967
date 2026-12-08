@@ -1,3 +1,8 @@
+## Landing page visual upgrade
+- [x] Add the navy/blue atmosphere, progress bar, hero word reveals, staggered sections, animated market figures and pinned desktop feature story without changing copy, routes or auth.
+- [x] Verify desktop/phone scrolling and destinations, real-value counters, reduced-motion behavior, mobile parallax/blur removal, clean lint/build and no overflow or browser errors.
+- [ ] Verify the 85+ Lighthouse target on the published production build: the unthrottled desktop development audit scored 48 (2.3s FCP, 3.4s LCP, 10ms blocking, 0.366 CLS); development module loading and CSS-injected glow movement dominate that result.
+
 ## Simpler Journal flow
 - [x] Add a guided Journal home that separates chart reviews, connected-account analytics and compounding into clear tasks.
 - [x] Reduce competing panels, preserve gamification in collapsed detail, and make routes/next steps consistent on desktop and phones.

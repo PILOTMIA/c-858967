@@ -42,6 +42,9 @@
     --gradient-destructive: linear-gradient(135deg, hsl(var(--destructive)), hsl(0 84% 70%));
     --shadow-glow: 0 0 20px hsl(var(--primary) / 0.3);
     --shadow-elegant: 0 10px 30px -10px hsl(0 0% 0% / 0.5);
+    --landing-navy: 222 48% 5%;
+    --landing-blue: 217 100% 65%;
+    --landing-blue-soft: 199 100% 70%;
   }
 
   .dark {
@@ -422,4 +425,151 @@
 .recharts-tooltip-wrapper .recharts-default-tooltip li,
 .recharts-tooltip-wrapper .recharts-default-tooltip span {
   color: hsl(var(--popover-foreground)) !important;
+}
+
+/* Landing-only atmosphere: static patterns plus compositor-friendly motion. */
+.landing-page {
+  position: relative;
+  isolation: isolate;
+  background-color: hsl(var(--landing-navy));
+}
+
+.landing-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  contain: layout paint;
+  pointer-events: none;
+}
+
+.landing-glow {
+  position: absolute;
+  width: 42rem;
+  height: 42rem;
+  border-radius: 9999px;
+  opacity: 0.38;
+  filter: blur(72px);
+  will-change: transform;
+}
+
+.landing-glow-one {
+  top: -18rem;
+  left: -10rem;
+  background: radial-gradient(circle, hsl(var(--landing-blue) / 0.34), transparent 68%);
+  animation: landing-drift-one 24s -6s ease-in-out infinite;
+}
+
+.landing-glow-two {
+  top: 16%;
+  right: -18rem;
+  background: radial-gradient(circle, hsl(var(--landing-blue-soft) / 0.2), transparent 68%);
+  animation: landing-drift-two 28s -14s ease-in-out infinite;
+}
+
+.landing-glow-three {
+  bottom: -22rem;
+  left: 30%;
+  background: radial-gradient(circle, hsl(var(--landing-blue) / 0.2), transparent 70%);
+  animation: landing-drift-three 30s -21s ease-in-out infinite;
+}
+
+.landing-dot-grid {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, hsl(var(--landing-blue) / 0.2) 0.7px, transparent 0.8px);
+  background-size: 30px 30px;
+  mask-image: radial-gradient(ellipse 75% 68% at 50% 34%, black 12%, transparent 100%);
+  opacity: 0.5;
+}
+
+.landing-noise {
+  position: absolute;
+  inset: 0;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");
+}
+
+.landing-cursor-spotlight {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 30rem;
+  height: 30rem;
+  border-radius: 9999px;
+  background: radial-gradient(circle, hsl(var(--landing-blue) / 0.12), transparent 66%);
+  will-change: transform;
+}
+
+.landing-scroll-progress {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 90;
+  height: 2px;
+  background: hsl(var(--landing-blue));
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+.landing-feature-preview {
+  box-shadow: 0 30px 90px -45px hsl(var(--landing-blue) / 0.32);
+}
+
+.landing-preview-grid {
+  background-image: linear-gradient(hsl(var(--landing-blue) / 0.045) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--landing-blue) / 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.landing-vip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 0%, hsl(var(--landing-blue) / 0.13), transparent 64%);
+  pointer-events: none;
+}
+
+@keyframes landing-drift-one {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(12rem, 7rem, 0) scale(1.12); }
+}
+
+@keyframes landing-drift-two {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-10rem, 10rem, 0) scale(0.92); }
+}
+
+@keyframes landing-drift-three {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(8rem, -8rem, 0) scale(1.08); }
+}
+
+@media (max-width: 1023px) {
+  .landing-glow {
+    filter: none;
+    animation: none;
+    opacity: 0.25;
+    will-change: auto;
+  }
+
+  .landing-dot-grid {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-page *,
+  .landing-page *::before,
+  .landing-page *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .landing-glow {
+    animation: none;
+    will-change: auto;
+  }
 }
