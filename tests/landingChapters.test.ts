@@ -33,7 +33,8 @@ describe("landing scroll narrative", () => {
 
     expect(equity).toBeDefined();
     expect(leak).toBeDefined();
-    expect(formatSampleMetric(equity!, 12.345)).toBe("+12.3%");
-    expect(formatSampleMetric(leak!, 1240)).toBe("£1240");
+    if (!equity || !leak) throw new Error("Missing sample metric");
+    expect(formatSampleMetric(equity, 12.345)).toBe("+12.3%");
+    expect(formatSampleMetric(leak, 1240)).toBe("$1240");
   });
 });

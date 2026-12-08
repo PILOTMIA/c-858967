@@ -1,0 +1,226 @@
+[
+  {
+    "currency": "EUR",
+    "report_date": "2026-12-01",
+    "long_positions": 125459,
+    "short_positions": 188160,
+    "change_long": 187,
+    "change_short": 6665
+  },
+  {
+    "currency": "GBP",
+    "report_date": "2026-12-01",
+    "long_positions": 71057,
+    "short_positions": 50364,
+    "change_long": -1758,
+    "change_short": 4457
+  },
+  {
+    "currency": "JPY",
+    "report_date": "2026-12-01",
+    "long_positions": 85180,
+    "short_positions": 110692,
+    "change_long": -12658,
+    "change_short": 5172
+  },
+  {
+    "currency": "CHF",
+    "report_date": "2026-12-01",
+    "long_positions": 9983,
+    "short_positions": 22038,
+    "change_long": 1515,
+    "change_short": -3232
+  },
+  {
+    "currency": "AUD",
+    "report_date": "2026-12-01",
+    "long_positions": 61673,
+    "short_positions": 52052,
+    "change_long": -14283,
+    "change_short": 12076
+  },
+  {
+    "currency": "CAD",
+    "report_date": "2026-12-01",
+    "long_positions": 34581,
+    "short_positions": 98937,
+    "change_long": -1781,
+    "change_short": -9222
+  },
+  {
+    "currency": "NZD",
+    "report_date": "2026-12-01",
+    "long_positions": 15638,
+    "short_positions": 34645,
+    "change_long": 1724,
+    "change_short": -341
+  },
+  {
+    "currency": "MXN",
+    "report_date": "2026-12-01",
+    "long_positions": 93832,
+    "short_positions": 34679,
+    "change_long": 4383,
+    "change_short": 1547
+  },
+  {
+    "currency": "USD",
+    "report_date": "2026-12-01",
+    "long_positions": 18752,
+    "short_positions": 20298,
+    "change_long": -1505,
+    "change_short": -524
+  },
+  {
+    "currency": "XAU",
+    "report_date": "2026-12-01",
+    "long_positions": 120824,
+    "short_positions": 28530,
+    "change_long": -2058,
+    "change_short": 7059
+  },
+  {
+    "currency": "XAG",
+    "report_date": "2026-12-01",
+    "long_positions": 16514,
+    "short_positions": 17651,
+    "change_long": 939,
+    "change_short": 1161
+  },
+  {
+    "currency": "HG",
+    "report_date": "2026-12-01",
+    "long_positions": 43281,
+    "short_positions": 24940,
+    "change_long": -4179,
+    "change_short": 1061
+  },
+  {
+    "currency": "XPT",
+    "report_date": "2026-12-01",
+    "long_positions": 18168,
+    "short_positions": 24179,
+    "change_long": -1913,
+    "change_short": 1044
+  },
+  {
+    "currency": "WTI",
+    "report_date": "2026-12-01",
+    "long_positions": 143915,
+    "short_positions": 131953,
+    "change_long": -3228,
+    "change_short": -3276
+  },
+  {
+    "currency": "NG",
+    "report_date": "2026-12-01",
+    "long_positions": 169901,
+    "short_positions": 420550,
+    "change_long": -2158,
+    "change_short": 8191
+  },
+  {
+    "currency": "CORN",
+    "report_date": "2026-12-01",
+    "long_positions": 228657,
+    "short_positions": 314082,
+    "change_long": 1258,
+    "change_short": 13846
+  },
+  {
+    "currency": "WHEAT",
+    "report_date": "2026-12-01",
+    "long_positions": 90375,
+    "short_positions": 174294,
+    "change_long": 2148,
+    "change_short": 3930
+  },
+  {
+    "currency": "SOYBEAN",
+    "report_date": "2026-12-01",
+    "long_positions": 177551,
+    "short_positions": 31204,
+    "change_long": 7867,
+    "change_short": -10790
+  },
+  {
+    "currency": "SUGAR",
+    "report_date": "2026-12-01",
+    "long_positions": 247772,
+    "short_positions": 85721,
+    "change_long": 316,
+    "change_short": -7135
+  },
+  {
+    "currency": "COTTON",
+    "report_date": "2026-12-01",
+    "long_positions": 69298,
+    "short_positions": 11984,
+    "change_long": 12543,
+    "change_short": -1428
+  },
+  {
+    "currency": "COFFEE",
+    "report_date": "2026-12-01",
+    "long_positions": 27344,
+    "short_positions": 22986,
+    "change_long": -1571,
+    "change_short": -239
+  },
+  {
+    "currency": "COCOA",
+    "report_date": "2026-12-01",
+    "long_positions": 16750,
+    "short_positions": 33181,
+    "change_long": -389,
+    "change_short": 68
+  },
+  {
+    "currency": "CATTLE",
+    "report_date": "2026-12-01",
+    "long_positions": 70864,
+    "short_positions": 25582,
+    "change_long": -1077,
+    "change_short": -401
+  },
+  {
+    "currency": "HOGS",
+    "report_date": "2026-12-01",
+    "long_positions": 69744,
+    "short_positions": 135999,
+    "change_long": -5851,
+    "change_short": -7158
+  },
+  {
+    "currency": "BTC",
+    "report_date": "2026-12-01",
+    "long_positions": 5211,
+    "short_positions": 6079,
+    "change_long": 424,
+    "change_short": 351
+  },
+  {
+    "currency": "SP500",
+    "report_date": "2026-12-01",
+    "long_positions": 181845,
+    "short_positions": 430205,
+    "change_long": -27984,
+    "change_short": -12061
+  },
+  {
+    "currency": "NASDAQ",
+    "report_date": "2026-12-01",
+    "long_positions": 52709,
+    "short_positions": 70770,
+    "change_long": -5327,
+    "change_short": 3797
+  },
+  {
+    "currency": "VIX",
+    "report_date": "2026-12-01",
+    "long_positions": 53146,
+    "short_positions": 88768,
+    "change_long": -11932,
+    "change_short": -30787
+  }
+]

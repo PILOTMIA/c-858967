@@ -1,3 +1,8 @@
+## December 1 COT reconciliation and US dollar display
+- [x] Reconcile six reports: all 28 tracked markets and 112 fields already matched December 1; protect confirmed rows as verified uploads, populate contract shares and preserve November 24 history and category-matched changes.
+- [x] Replace the homepage pound sample with a clearly labelled US dollar sample; preserve original broker-account currencies.
+- [x] Verify database readback and all 28 public COT API results, healthy 28/28 checks, December COT/Playbook pages and the dollar sample; 26 regression tests pass, no browser errors, build clean. Refresh 17 quotes, 30 news articles, 15 rhythm markets, VIX and BLS feeds; FRED-backed observations remain unavailable under the existing credential limitation below.
+
 ## Cinematic landing scroll experience (MIA FX Labs name kept)
 - [x] Rebuild the homepage as a scroll-driven experience: the hero canvas where candlesticks and data particles assemble into the MIA FX Labs dashboard, the letter-by-letter "Beyond the trade." tagline, four pinned chapters (upload, edge leak, weekly coach, verified sync), Free vs Pro at $49 per month, the FAQ accordion and a waitlist CTA that reuses the existing VIP request flow.
 - [x] Keep copy, routes and authentication unchanged; label every invented figure as sample data; add Lenis smooth scroll, the side section HUD and the progress bar; green brand accent with the blue cinematic layer.

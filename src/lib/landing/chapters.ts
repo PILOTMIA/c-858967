@@ -55,7 +55,7 @@ export const LANDING_CHAPTERS: LandingChapter[] = [
   {
     id: "edge-leak",
     name: "Edge leak",
-    title: "Edge leak in pounds",
+    title: "Edge leak in US dollars",
     copy: "See what one repeated mistake costs when the same leak runs across every trade you take.",
   },
   {
@@ -114,10 +114,10 @@ export const LANDING_SAMPLE_METRICS: SampleMetric[] = [
   {
     id: "edge-leak",
     value: 1240,
-    prefix: "£",
+    prefix: "$",
     suffix: "",
     decimals: 0,
-    caption: "Edge leak in pounds",
+    caption: "Edge leak in US dollars",
     sampleLabel: "Sample data",
   },
 ];
