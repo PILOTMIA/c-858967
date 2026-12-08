@@ -1,3 +1,6 @@
+## AfterEntry cinematic landing page
+- [ ] Rebuild the requested scroll experience without changing routes or authentication; blocked because this project has no AfterEntry page or copy and no accessible project matches that name. Waiting for the user to identify the target page.
+
 ## Landing page visual upgrade
 - [x] Add the navy/blue atmosphere, progress bar, hero word reveals, staggered sections, animated market figures and pinned desktop feature story without changing copy, routes or auth.
 - [x] Verify desktop/phone scrolling and destinations, real-value counters, reduced-motion behavior, mobile parallax/blur removal, clean lint/build and no overflow or browser errors.
