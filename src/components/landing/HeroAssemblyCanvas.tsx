@@ -66,6 +66,9 @@ export const HeroAssemblyCanvas = ({ progress, panelRef, className }: HeroAssemb
     if (!canvas) return;
     const context = canvas.getContext("2d");
     if (!context) return;
+    const tokens = getComputedStyle(canvas);
+    const blue = tokens.getPropertyValue("--landing-blue").trim();
+    const gold = tokens.getPropertyValue("--landing-gold").trim();
 
     const particleCount = desktop ? 130 : 55;
     const candleCount = desktop ? 16 : 9;
@@ -150,7 +153,7 @@ export const HeroAssemblyCanvas = ({ progress, panelRef, className }: HeroAssemb
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       context.clearRect(0, 0, width, height);
 
-      const value = progress.get();
+      const value = reduceMotion ? 1 : progress.get();
       const assemble = easeOutCubic(clamp01((value - 0.18) / 0.55));
       const swirl = clamp01(value / 0.55);
 
@@ -161,19 +164,19 @@ export const HeroAssemblyCanvas = ({ progress, panelRef, className }: HeroAssemb
         if (alpha <= 0.01) return;
 
         const half = candle.height * (0.4 + 0.6 * assemble) * 0.5;
-        context.strokeStyle = `rgba(90, 168, 255, ${alpha * 0.55})`;
+        context.strokeStyle = `hsl(${blue} / ${alpha * 0.55})`;
         context.lineWidth = 1;
         context.beginPath();
         context.moveTo(x, y - half * 1.7);
         context.lineTo(x, y + half * 1.7);
         context.stroke();
 
-        context.fillStyle = `rgba(140, 198, 255, ${alpha})`;
+        context.fillStyle = `hsl(${blue} / ${alpha})`;
         context.fillRect(x - 1.6, y - half * 0.55, 3.2, half * 1.1);
       });
 
       particlesRef.current.forEach((particle) => {
-        const orbit = particle.angle + time * particle.speed;
+        const orbit = particle.angle + value * 12 + time * particle.speed * 0.15;
         const swirlX = particle.originX * width + Math.cos(orbit) * particle.radius;
         const swirlY = particle.originY * height + Math.sin(orbit) * particle.radius * 0.62;
         const x = lerp(swirlX, particle.targetX, assemble);
@@ -181,7 +184,7 @@ export const HeroAssemblyCanvas = ({ progress, panelRef, className }: HeroAssemb
         const alpha = (0.2 + 0.5 * swirl) * (1 - assemble * 0.8);
         if (alpha <= 0.01) return;
 
-        context.fillStyle = `rgba(120, 186, 255, ${alpha})`;
+        context.fillStyle = `hsl(${gold} / ${alpha})`;
         context.beginPath();
         context.arc(x, y, particle.size, 0, Math.PI * 2);
         context.fill();
@@ -190,7 +193,7 @@ export const HeroAssemblyCanvas = ({ progress, panelRef, className }: HeroAssemb
       // Faint connecting curve that hands off to the panel's own equity curve.
       const curveAlpha = 0.22 * (1 - assemble);
       if (curveAlpha > 0.01) {
-        context.strokeStyle = `rgba(96, 170, 255, ${curveAlpha})`;
+        context.strokeStyle = `hsl(${blue} / ${curveAlpha})`;
         context.lineWidth = 1.4;
         context.beginPath();
         for (let step = 0; step <= 40; step += 1) {
@@ -263,7 +266,10 @@ export const HeroDashboardPanel = forwardRef<HTMLDivElement>((_, ref) => {
         <span className="landing-sample-badge">{LANDING_SAMPLE_METRICS[0].sampleLabel}</span>
       </div>
 
-      <svg viewBox="0 0 500 140" className="mt-4 h-28 w-full text-primary" aria-hidden="true">
+      <div className="market-hero-strength mt-4" aria-hidden="true">
+        {["EUR", "GBP", "JPY", "USD"].map((currency, index) => <div key={currency} className="flex items-center gap-3"><span className="w-8 text-[10px] text-muted-foreground">{currency}</span><div className="h-1.5 flex-1 bg-muted/40"><span className={`market-hero-strength-bar market-strength-${index}`} /></div></div>)}
+      </div>
+      <svg viewBox="0 0 500 140" className="market-blue mt-4 h-24 w-full" aria-hidden="true">
         <path d={`${HERO_CURVE} L494 136 L6 136 Z`} fill="currentColor" opacity="0.09" />
         <path
           d={HERO_CURVE}

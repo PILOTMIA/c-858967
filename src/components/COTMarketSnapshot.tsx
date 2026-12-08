@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
+import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { ArrowDownRight, ArrowUpRight, Radio, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import COTFreshnessBadge from "@/components/COTFreshnessBadge";
@@ -19,6 +20,10 @@ type Group = keyof typeof GROUPS;
 const fmt = (value: number) => Math.abs(value) >= 1000 ? `${(value / 1000).toFixed(1)}K` : value.toLocaleString();
 
 const COTMarketSnapshot = () => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const reduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start 85%", "start 20%"] });
+  const barScale = useTransform(scrollYProgress, [0, 1], [0.05, 1]);
   const { data, isLoading } = useCOTHistory();
   const [group, setGroup] = useState<Group>("FX");
   const rows = useMemo(() => {
@@ -31,7 +36,7 @@ const COTMarketSnapshot = () => {
   }, [data, group]);
 
   return (
-    <section className="hq-panel p-4 sm:p-5" aria-label="Latest COT positioning changes">
+    <section ref={sectionRef} className="hq-panel landing-cot-positioning p-4 sm:p-5" aria-label="Latest COT positioning changes">
       <div className="flex flex-col gap-4 border-b border-border/60 pb-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="hq-kicker"><Radio className="h-3 w-3" /> Latest positioning tape</div>
@@ -76,10 +81,10 @@ const COTMarketSnapshot = () => {
                   </div>
                   <div className="text-right text-[10px] text-muted-foreground">L {row.long_positions.toLocaleString()}<br />S {row.short_positions.toLocaleString()}</div>
                 </div>
-                <div className="mt-3 flex h-1.5 overflow-hidden rounded-full bg-muted">
+                <motion.div className="landing-cot-bar mt-3 flex h-1.5 origin-left overflow-hidden rounded-full bg-muted" style={reduceMotion ? undefined : { scaleX: barScale }}>
                   <span className="bg-success" style={{ width: `${longPct}%` }} />
                   <span className="bg-destructive" style={{ width: `${100 - longPct}%` }} />
-                </div>
+                </motion.div>
                 <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{explainCOTChange(row)}</p>
               </article>
             );

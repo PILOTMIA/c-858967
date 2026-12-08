@@ -8,6 +8,10 @@
 export type LandingSectionId =
   | "overview"
   | "market-data"
+  | "yield-impact"
+  | "gold-usd"
+  | "bank-rates"
+  | "daily-news"
   | "features"
   | "upload"
   | "edge-leak"
@@ -25,7 +29,11 @@ export type LandingSection = {
 /** Order the side HUD follows as the visitor scrolls. */
 export const LANDING_SECTIONS: LandingSection[] = [
   { id: "overview", name: "Overview" },
-  { id: "market-data", name: "Market data" },
+  { id: "market-data", name: "COT positioning" },
+  { id: "yield-impact", name: "US 10Y yield impact" },
+  { id: "gold-usd", name: "Gold vs USD" },
+  { id: "bank-rates", name: "Central bank rates" },
+  { id: "daily-news", name: "Daily news" },
   { id: "features", name: "What's inside" },
   { id: "upload", name: "Upload a chart" },
   { id: "edge-leak", name: "Edge leak" },

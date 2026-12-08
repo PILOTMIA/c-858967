@@ -1,3 +1,8 @@
+## Blue and gold cinematic market presentation
+- [x] Update homepage atmosphere, letter reveals, dashboard assembly and gold progress/HUD without changing existing copy, routes, authentication or feeds.
+- [x] Animate existing COT bars and add explicitly labelled sample yield/gold/rates/news illustrations; preserve all existing content. Keep sample visuals separate from real market observations.
+- [x] Verify 1440px desktop, 390px phone and 1065px reduced-motion layouts, canvas response, all five section names and existing Playbook destination; no overflow or browser errors. Resolve hero button/dashboard overlap and soften gold texture after visual review. Changed-file lint, 15 regressions and preview build pass. Reuse existing Motion and Lenis; no new libraries.
+
 ## December 1 COT reconciliation and US dollar display
 - [x] Reconcile six reports: all 28 tracked markets and 112 fields already matched December 1; protect confirmed rows as verified uploads, populate contract shares and preserve November 24 history and category-matched changes.
 - [x] Replace the homepage pound sample with a clearly labelled US dollar sample; preserve original broker-account currencies.

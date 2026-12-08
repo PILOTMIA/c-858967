@@ -45,6 +45,7 @@
     --landing-navy: 222 48% 5%;
     --landing-blue: 217 100% 65%;
     --landing-blue-soft: 199 100% 70%;
+    --landing-gold: 42 72% 65%;
   }
 
   .dark {
@@ -463,7 +464,7 @@
 .landing-glow-two {
   top: 16%;
   right: -18rem;
-  background: radial-gradient(circle, hsl(var(--landing-blue-soft) / 0.2), transparent 68%);
+  background: radial-gradient(circle, hsl(var(--landing-gold) / 0.2), transparent 68%);
   animation: landing-drift-two 28s -14s ease-in-out infinite;
 }
 
@@ -508,7 +509,7 @@
   left: 0;
   z-index: 90;
   height: 2px;
-  background: hsl(var(--landing-blue));
+  background: hsl(var(--landing-gold));
   transform-origin: 0 50%;
   pointer-events: none;
 }
@@ -653,12 +654,13 @@ html.lenis body {
   width: 10px;
   height: 1px;
   background: hsl(var(--landing-blue) / 0.45);
-  transition: width 0.3s ease, background-color 0.3s ease;
+  transform-origin: left;
+  transition: transform 0.3s ease, opacity 0.3s ease;
 }
 
 .landing-hud-tick.is-active {
-  width: 20px;
-  background: hsl(var(--landing-blue-soft));
+  transform: scaleX(2);
+  background: hsl(var(--landing-gold));
 }
 
 .landing-hud-current {
@@ -667,7 +669,7 @@ html.lenis body {
   font-size: 9px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: hsl(var(--landing-blue-soft));
+  color: hsl(var(--landing-gold));
   white-space: nowrap;
 }
 
@@ -757,4 +759,54 @@ html.lenis body {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
+}
+
+/* Public presentation only: blue market stage with restrained gold highlights. */
+.landing-page { --primary: var(--landing-blue); --accent: var(--landing-blue); --ring: var(--landing-blue); }
+.landing-page * { letter-spacing: 0; }
+.landing-page .hq-kicker { justify-content: center; }
+.market-blue { color: hsl(var(--landing-blue-soft)); }
+.market-gold { color: hsl(var(--landing-gold)); }
+.market-hero-strength { display: grid; gap: 12px; }
+.market-hero-strength-bar { display: block; height: 100%; background: hsl(var(--landing-blue)); transform-origin: left; }
+.market-strength-0 { width: 72%; }
+.market-strength-1 { width: 48%; }
+.market-strength-2 { width: 84%; }
+.market-strength-3 { width: 60%; }
+.market-scroll-chapter { position: relative; isolation: isolate; }
+.market-scroll-pin { position: relative; display: grid; align-items: center; gap: 2.5rem; padding: 4rem 0; }
+.market-chapter-heading { max-width: 28rem; }
+.market-chapter-visual { min-width: 0; }
+.market-sample { border: 1px solid hsl(var(--border)); border-radius: 8px; padding: 1.5rem; }
+.market-line { transform-origin: left center; }
+.market-line svg { width: 100%; height: auto; display: block; }
+.market-line-reverse { transform: scaleY(-1); }
+.market-sequence-card { min-width: 0; border: 1px solid hsl(var(--border)); border-radius: 8px; background: hsl(var(--card) / 0.88); padding: 1.25rem; }
+.market-placeholder { display: grid; gap: 9px; }
+.market-placeholder span { height: 3px; background: hsl(var(--landing-blue) / 0.22); }
+.market-placeholder span:nth-child(2) { width: 80%; }
+.market-placeholder span:nth-child(3) { width: 55%; }
+.market-gold-texture { position: absolute; inset: 12% -2rem; z-index: -1; pointer-events: none; opacity: 0.055; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.04 .6' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E"), linear-gradient(115deg, transparent 10%, hsl(var(--landing-gold) / 0.4) 45%, transparent 80%); mask-image: linear-gradient(transparent, black 25%, black 70%, transparent); }
+.landing-cot-bar { min-height: 6px; }
+@media (min-width: 1024px) {
+  .market-scroll-chapter { min-height: 155vh; }
+  .market-scroll-pin { position: sticky; top: 46px; min-height: calc(100svh - 46px); grid-template-columns: 0.7fr 1.3fr; }
+  .landing-hero-pin { height: calc(100svh - 46px); top: 46px; }
+  .landing-hero-inner { gap: 1.5rem; }
+  .landing-hero-panel { padding: 1rem 1.5rem; }
+  .landing-hero-panel > svg { height: 5rem; }
+}
+@media (max-width: 1023px) {
+  .market-gold-texture { display: none; }
+  .landing-brand-line { font-size: 64px; }
+}
+@media (max-width: 480px) {
+  .landing-brand-line { font-size: 48px; }
+  .landing-hero-panel { padding: 1rem; }
+  .landing-hero-panel .grid-cols-3 { gap: 6px; }
+  .landing-hero-panel .grid-cols-3 > div { padding: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .market-scroll-chapter { min-height: auto; }
+  .market-scroll-pin { position: relative; min-height: auto; }
 }

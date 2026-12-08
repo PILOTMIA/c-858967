@@ -151,7 +151,7 @@ const EdgeLeakVisual = ({ progress }: { progress: MotionValue<number> }) => {
           stroke="currentColor"
           strokeWidth="2.5"
           strokeLinecap="round"
-          style={animated ? { pathLength: area } : undefined}
+          style={animated ? { scaleX: area, transformOrigin: "left center" } : undefined}
         />
       </svg>
 
@@ -212,7 +212,7 @@ const SyncVisual = ({ progress }: { progress: MotionValue<number> }) => {
   const desktop = useDesktopMotion();
   const animated = desktop && !reduceMotion;
   const line = useTransform(progress, [0.12, 0.66], [0, 1]);
-  const dotX = useTransform(progress, [0.12, 0.66], [58, 322]);
+  const dotX = useTransform(progress, [0.12, 0.66], [-132, 132]);
   const verified = useTransform(progress, [0.68, 0.86], [0, 1]);
 
   return (
@@ -231,9 +231,9 @@ const SyncVisual = ({ progress }: { progress: MotionValue<number> }) => {
           strokeWidth="2"
           strokeLinecap="round"
           fill="none"
-          style={animated ? { pathLength: line } : undefined}
+          style={animated ? { scaleX: line, transformOrigin: "left center" } : undefined}
         />
-        <motion.circle cy="70" r="4" fill="currentColor" cx={animated ? dotX : 190} />
+        <motion.circle cy="70" r="4" fill="currentColor" cx="190" style={animated ? { x: dotX } : undefined} />
         <motion.g style={animated ? { opacity: verified } : undefined}>
           <circle cx="322" cy="70" r="12" fill="currentColor" opacity="0.16" />
           <path d="M316 70 l4 5 l8 -10" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" />

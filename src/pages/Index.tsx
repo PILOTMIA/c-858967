@@ -22,13 +22,13 @@ import LandingFeatureStory from "@/components/landing/LandingFeatureStory";
 import LandingSectionHud from "@/components/landing/LandingSectionHud";
 import PricingFaq from "@/components/landing/PricingFaq";
 import ScrollChapters from "@/components/landing/ScrollChapters";
+import MarketScrollVisuals from "@/components/landing/MarketScrollVisuals";
 import {
   HeroAssemblyCanvas,
   HeroDashboardFade,
   HeroDashboardPanel,
 } from "@/components/landing/HeroAssemblyCanvas";
 import { LandingReveal } from "@/components/landing/LandingReveal";
-import { useDesktopMotion } from "@/components/landing/useDesktopMotion";
 import { useLenisSmoothScroll } from "@/components/landing/useLenisSmoothScroll";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 
@@ -40,13 +40,11 @@ const Index = () => {
   const heroRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
-  const desktopMotion = useDesktopMotion();
   const { scrollYProgress } = useScroll();
   const { scrollYProgress: heroProgress } = useScroll({
     target: heroRef,
     offset: ["start start", "end end"],
   });
-  const heroY = useTransform(heroProgress, [0, 1], [0, 70]);
   const backgroundY = useTransform(heroProgress, [0, 1], [0, 150]);
 
   useLenisSmoothScroll();
@@ -79,8 +77,8 @@ const Index = () => {
               className="landing-hero-canvas"
             />
 
-            <div className="landing-hero-inner hq-page relative z-10 grid w-full items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
-              <motion.div style={reduceMotion || !desktopMotion ? undefined : { y: heroY }}>
+            <div className="landing-hero-inner hq-page relative z-10 flex w-full flex-col items-center gap-8 text-center">
+              <motion.div>
                 <motion.div
                   className="hq-kicker"
                   initial={reduceMotion ? false : { opacity: 0, y: 12 }}
@@ -92,38 +90,31 @@ const Index = () => {
 
                 <h1
                   aria-label="MIA FX Labs"
-                  className="mt-4 max-w-4xl text-6xl font-black uppercase leading-[0.88] tracking-[-0.055em] text-foreground sm:text-8xl lg:text-9xl"
+                  className="landing-brand-line mt-4 max-w-4xl text-6xl font-black uppercase leading-none text-foreground sm:text-8xl lg:text-9xl"
                 >
                   <span aria-hidden="true">
                     {HERO_WORDS.map((word, index) => (
-                      <motion.span
+                      <span
                         key={word}
                         className={`inline-block ${word === "Labs" ? "text-primary" : ""}`}
-                        initial={reduceMotion ? false : { opacity: 0, y: 42 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{
-                          duration: reduceMotion ? 0 : 0.5,
-                          delay: reduceMotion ? 0 : 0.06 + index * 0.08,
-                          ease: [0.22, 1, 0.36, 1],
-                        }}
                       >
-                        {word}{index < HERO_WORDS.length - 1 ? "\u00A0" : ""}
-                      </motion.span>
+                        {word.split("").map((letter, letterIndex) => <motion.span key={letterIndex} className="inline-block" initial={reduceMotion ? false : { opacity: 0, y: 32, x: 12 }} animate={{ opacity: 1, y: 0, x: 0 }} transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : index * 0.15 + letterIndex * 0.045 }}>{letter}</motion.span>)}{index < HERO_WORDS.length - 1 ? "\u00A0" : ""}
+                      </span>
                     ))}
                   </span>
                 </h1>
 
                 <p
                   aria-label={HERO_TAGLINE}
-                  className="landing-hero-tagline mt-5 max-w-2xl text-2xl font-light tracking-[-0.02em] text-foreground/85 sm:text-4xl"
+                  className="landing-hero-tagline mt-5 max-w-2xl text-2xl font-light text-foreground/85 sm:text-4xl"
                 >
                   <span aria-hidden="true">
                     {HERO_TAGLINE.split("").map((character, index) => (
                       <motion.span
                         key={`${character}-${index}`}
                         className="inline-block"
-                        initial={reduceMotion ? false : { opacity: 0, y: 18, filter: "blur(6px)" }}
-                        animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                        initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+                        animate={{ opacity: 1, y: 0 }}
                         transition={{
                           duration: reduceMotion ? 0 : 0.45,
                           delay: reduceMotion ? 0 : 0.42 + index * 0.028,
@@ -146,7 +137,7 @@ const Index = () => {
                 </motion.p>
 
                 <motion.div
-                  className="mt-7 flex max-w-xl flex-wrap gap-2"
+                  className="mx-auto mt-7 flex max-w-2xl flex-wrap justify-center gap-2"
                   initial={reduceMotion ? false : { opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: reduceMotion ? 0 : 0.45, delay: reduceMotion ? 0 : 0.34 }}
@@ -159,7 +150,7 @@ const Index = () => {
                 </motion.div>
               </motion.div>
 
-              <HeroDashboardFade progress={heroProgress} className="landing-hero-fade w-full max-w-xl">
+              <HeroDashboardFade progress={heroProgress} className="landing-hero-fade w-full max-w-2xl text-left">
                 <HeroDashboardPanel ref={panelRef} />
               </HeroDashboardFade>
             </div>
@@ -172,6 +163,7 @@ const Index = () => {
             <LandingReveal><COTMarketSnapshot /></LandingReveal>
             <LandingReveal><MarketStats /></LandingReveal>
           </div>
+          <MarketScrollVisuals />
 
           {/* Section Grid */}
           <section id="features">
