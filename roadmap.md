@@ -1,5 +1,8 @@
-## AfterEntry cinematic landing page
-- [ ] Rebuild the requested scroll experience without changing routes or authentication; blocked because this project has no AfterEntry page or copy and no accessible project matches that name. Waiting for the user to identify the target page.
+## Cinematic landing scroll experience (MIA FX Labs name kept)
+- [x] Rebuild the homepage as a scroll-driven experience: the hero canvas where candlesticks and data particles assemble into the MIA FX Labs dashboard, the letter-by-letter "Beyond the trade." tagline, four pinned chapters (upload, edge leak, weekly coach, verified sync), Free vs Pro at $49 per month, the FAQ accordion and a waitlist CTA that reuses the existing VIP request flow.
+- [x] Keep copy, routes and authentication unchanged; label every invented figure as sample data; add Lenis smooth scroll, the side section HUD and the progress bar; green brand accent with the blue cinematic layer.
+- [x] Pass the landing chapter tests plus desktop, reduced-motion and 390px browser checks with no overflow or console errors; phone chapter cards render at full visibility.
+- [ ] Verify the 85+ Lighthouse target on the published production build (the unthrottled desktop development audit scored 48).
 
 ## Landing page visual upgrade
 - [x] Add the navy/blue atmosphere, progress bar, hero word reveals, staggered sections, animated market figures and pinned desktop feature story without changing copy, routes or auth.
