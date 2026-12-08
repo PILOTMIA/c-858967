@@ -3,6 +3,7 @@ import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } f
 import { Building, Newspaper } from "lucide-react";
 import { useDesktopMotion } from "./useDesktopMotion";
 import { ProgressNumber } from "./ProgressNumber";
+import ScrollScrubVideo from "./ScrollScrubVideo";
 
 const CURVE = "M8 168 C58 162 76 120 120 132 S182 94 222 110 S286 54 328 68 S388 30 452 20";
 
@@ -42,16 +43,19 @@ function SequenceCard({ index, progress, news }: { index: number; progress: Moti
 
 function MarketChapter({ id, title, index, kind }: { id: string; title: string; index: string; kind: "yield" | "gold" | "banks" | "news" }) {
   const ref = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
   const desktop = useDesktopMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 80%", "end 70%"] });
+  const { scrollYProgress: clipProgress } = useScroll({ target: ref, offset: ["start 46px", "end end"] });
   const count = useTransform(scrollYProgress, [0.08, 0.7], [0, 1]);
   const textureY = useTransform(scrollYProgress, [0, 1], [35, -35]);
   return <section id={id} ref={ref} className={`market-scroll-chapter market-chapter-${kind}`}>
     {kind === "gold" && <motion.div className="market-gold-texture" aria-hidden="true" style={desktop && !reduce ? { y: textureY } : undefined} />}
     <div className="market-scroll-pin">
+      {kind !== "news" && <ScrollScrubVideo clipId={kind === "gold" ? "gold" : "rates-yields"} progress={clipProgress} sectionRef={ref} panelRef={panelRef} />}
       <div className="market-chapter-heading"><span className="landing-chapter-index">{index} / 05</span><h2 className="mt-3 text-4xl font-extrabold leading-tight text-foreground sm:text-5xl">{title}</h2></div>
-      <div className="market-chapter-visual">
+      <div ref={panelRef} className="market-chapter-visual">
         {kind === "yield" && <SampleFrame><div className="my-6 market-blue text-6xl font-light tabular-nums">{reduce || !desktop ? "5.00%" : <ProgressNumber progress={count} from={0} to={5} format={value => `${value.toFixed(2)}%`} />}</div><DrawnLine progress={scrollYProgress} /></SampleFrame>}
         {kind === "gold" && <SampleFrame><div className="grid gap-8 sm:grid-cols-2"><div><span className="market-gold text-xs">Gold</span><DrawnLine progress={scrollYProgress} gold /></div><div><span className="market-blue text-xs">US Dollar Index (DXY)</span><DrawnLine progress={scrollYProgress} reverse /></div></div></SampleFrame>}
         {(kind === "banks" || kind === "news") && <div className="grid gap-3 sm:grid-cols-3">{[0, 1, 2].map(i => <SequenceCard key={i} index={i} progress={scrollYProgress} news={kind === "news"} />)}</div>}

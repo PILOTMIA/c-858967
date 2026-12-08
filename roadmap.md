@@ -1,3 +1,9 @@
+## Storage-hosted scroll video
+- [x] Prepare muted currentTime scrubbing, hero-first bounded loading, section-near loading, persistent canvas fallbacks and loading indicator without touching copy, routes, auth or market reads.
+- [ ] Compress and upload the three supplied clips, wire measured URLs and verify real scroll playback. Blockers: no clips uploaded; workspace blocks public site-media bucket (owner must enable public buckets).
+- [x] Verify persistent canvases, zero missing-media requests, desktop/phone/data-saver/reduced-motion behavior and existing Playbook link; temporary decoder fixture verifies hero-first loading, forward/reverse seeks, lazy section loading, loading indicator and failed-load fallback. Nine tests, changed-file lint and preview build pass. Test footage stays outside the repository and storage.
+- [ ] Measure total production initial transfer under 3 MB with the real clips; blocked by missing footage and public-bucket restriction. Hero cap is 900 KB and lower clips never preload on initial page load; this is not yet a verified whole-page weight.
+
 ## Blue and gold cinematic market presentation
 - [x] Update homepage atmosphere, letter reveals, dashboard assembly and gold progress/HUD without changing existing copy, routes, authentication or feeds.
 - [x] Animate existing COT bars and add explicitly labelled sample yield/gold/rates/news illustrations; preserve all existing content. Keep sample visuals separate from real market observations.

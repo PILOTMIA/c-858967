@@ -24,13 +24,13 @@ import PricingFaq from "@/components/landing/PricingFaq";
 import ScrollChapters from "@/components/landing/ScrollChapters";
 import MarketScrollVisuals from "@/components/landing/MarketScrollVisuals";
 import {
-  HeroAssemblyCanvas,
   HeroDashboardFade,
   HeroDashboardPanel,
 } from "@/components/landing/HeroAssemblyCanvas";
 import { LandingReveal } from "@/components/landing/LandingReveal";
 import { useLenisSmoothScroll } from "@/components/landing/useLenisSmoothScroll";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import ScrollScrubVideo from "@/components/landing/ScrollScrubVideo";
 
 const HERO_WORDS = ["MIA", "FX", "Labs"];
 const HERO_TAGLINE = "Beyond the trade.";
@@ -71,10 +71,12 @@ const Index = () => {
         {/* Hero: swirling data assembles into the dashboard as you scroll. */}
         <section ref={heroRef} id="overview" className="landing-hero relative">
           <div className="landing-hero-pin">
-            <HeroAssemblyCanvas
+            <ScrollScrubVideo
+              clipId="hero"
               progress={heroProgress}
+              sectionRef={heroRef}
               panelRef={panelRef}
-              className="landing-hero-canvas"
+              hero
             />
 
             <div className="landing-hero-inner hq-page relative z-10 flex w-full flex-col items-center gap-8 text-center">

@@ -810,3 +810,19 @@ html.lenis body {
   .market-scroll-chapter { min-height: auto; }
   .market-scroll-pin { position: relative; min-height: auto; }
 }
+
+/* Storage-hosted scroll footage; existing canvases remain beneath decoded video. */
+.landing-scroll-media { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: -1; }
+.landing-scroll-media-hero { z-index: 0; }
+.landing-media-fallback { position: absolute; inset: 0; opacity: 1; transition: opacity 300ms ease; }
+.landing-media-fallback-hidden { opacity: 0; }
+.landing-scrub-video { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 300ms ease; }
+.landing-scrub-video-ready { opacity: 0.6; }
+.landing-video-shade { position: absolute; inset: 0; background: linear-gradient(180deg, hsl(var(--landing-navy) / 0.35), hsl(var(--landing-navy) / 0.75)); }
+.landing-media-loading { position: absolute; bottom: 1rem; right: 1rem; display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid hsl(var(--border)); border-radius: 50%; background: hsl(var(--landing-navy) / 0.85); color: hsl(var(--landing-blue-soft)); }
+.market-chapter-heading, .market-chapter-visual { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .landing-media-fallback, .landing-scrub-video { transition: none; }
+  .landing-hero { min-height: auto; }
+  .landing-hero-pin { position: relative; height: auto; min-height: 62vh; padding: 4rem 0; }
+}
