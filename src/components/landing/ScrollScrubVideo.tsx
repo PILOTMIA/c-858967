@@ -4,7 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import { HeroAssemblyCanvas } from "./HeroAssemblyCanvas";
 import { useDesktopMotion } from "./useDesktopMotion";
 import {
-  LANDING_CLIPS, scrubTime, shouldLoadScrollVideo, validStorageClip, videoBudget,
+  LANDING_CLIPS, scrubTime, shouldLoadScrollVideo, validLandingClip, videoBudget,
   type LandingClipId, type MediaConnection,
 } from "@/lib/landing/scrollMedia";
 
@@ -18,7 +18,7 @@ type Props = {
 
 /** Decorative only: no market reads, autoplay, audio or unbounded frame cache. */
 export default function ScrollScrubVideo({ clipId, progress, sectionRef, panelRef, hero = false }: Props) {
-  const desktop = useDesktopMotion();
+  const desktop = useDesktopMotion(768);
   const reduced = useReducedMotion();
   const [allowed, setAllowed] = useState(false);
   const [near, setNear] = useState(hero);
@@ -57,7 +57,7 @@ export default function ScrollScrubVideo({ clipId, progress, sectionRef, panelRe
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !allowed || !near || !validStorageClip(clip, clipId)) return;
+    if (!video || !allowed || !near || !validLandingClip(clip, clipId)) return;
     const abort = new AbortController();
     let objectUrl: string | undefined;
     let frame = 0;

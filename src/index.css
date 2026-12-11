@@ -811,7 +811,13 @@ html.lenis body {
   .market-scroll-pin { position: relative; min-height: auto; }
 }
 
-/* Storage-hosted scroll footage; existing canvases remain beneath decoded video. */
+/* Website-asset scroll footage; existing canvases remain beneath decoded video. */
+@media (min-width: 768px) and (max-width: 1023px) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .landing-hero { min-height: 190vh; }
+  .landing-hero-pin { position: sticky; top: 46px; height: calc(100svh - 46px); min-height: 0; }
+  .market-scroll-chapter { min-height: 155vh; }
+  .market-scroll-pin { position: sticky; top: 46px; min-height: calc(100svh - 46px); }
+}
 .landing-scroll-media { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: -1; }
 .landing-scroll-media-hero { z-index: 0; }
 .landing-media-fallback { position: absolute; inset: 0; opacity: 1; transition: opacity 300ms ease; }

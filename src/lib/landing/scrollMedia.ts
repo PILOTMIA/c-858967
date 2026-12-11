@@ -1,12 +1,15 @@
+import heroAsset from "@/assets/landing/hero.mp4.asset.json";
+import goldAsset from "@/assets/landing/gold.mp4.asset.json";
+import ratesAsset from "@/assets/landing/rates-yields.mp4.asset.json";
+
 export type LandingClipId = "hero" | "gold" | "rates-yields";
 export type LandingClip = { url: string; bytes: number };
 
-// Populate only after the supplied footage is compressed, uploaded and measured.
-// Null means keep the existing canvas; never request a guessed storage object.
+// Measured, compressed website assets; binaries stay outside the repository.
 export const LANDING_CLIPS: Record<LandingClipId, LandingClip | null> = {
-  hero: null,
-  gold: null,
-  "rates-yields": null,
+  hero: { url: heroAsset.url, bytes: heroAsset.size },
+  gold: { url: goldAsset.url, bytes: goldAsset.size },
+  "rates-yields": { url: ratesAsset.url, bytes: ratesAsset.size },
 };
 
 export const INITIAL_PAGE_BUDGET_BYTES = 3_000_000;
@@ -31,13 +34,11 @@ export function videoBudget(id: LandingClipId) {
   return id === "hero" ? HERO_VIDEO_BUDGET_BYTES : SECTION_VIDEO_BUDGET_BYTES;
 }
 
-export function validStorageClip(clip: LandingClip | null, id: LandingClipId): clip is LandingClip {
+export function validLandingClip(clip: LandingClip | null, id: LandingClipId): clip is LandingClip {
   if (!clip || !Number.isFinite(clip.bytes) || clip.bytes <= 0 || clip.bytes > videoBudget(id)) return false;
   try {
-    const url = new URL(clip.url);
-    return url.protocol === "https:" &&
-      url.pathname.startsWith("/storage/v1/object/public/site-media/") &&
-      /\.(mp4|webm)$/i.test(url.pathname);
+    // Asset pointers use same-origin relative URLs, not guessed local binaries.
+    return /^\/__l5e\/assets-v1\/[0-9a-f-]{36}\/[^/?#]+\.(mp4|webm)$/i.test(clip.url);
   } catch {
     return false;
   }

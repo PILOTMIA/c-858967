@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   HERO_VIDEO_BUDGET_BYTES, INITIAL_PAGE_BUDGET_BYTES, LANDING_CLIPS,
-  scrubTime, shouldLoadScrollVideo, validStorageClip,
+  scrubTime, shouldLoadScrollVideo, validLandingClip,
 } from "../src/lib/landing/scrollMedia";
 
 describe("scroll video safeguards", () => {
   it("keeps the initial video allowance below the user's 3 MB page ceiling", () => {
     expect(INITIAL_PAGE_BUDGET_BYTES).toBe(3_000_000);
     expect(HERO_VIDEO_BUDGET_BYTES).toBeLessThan(INITIAL_PAGE_BUDGET_BYTES);
-    expect(validStorageClip({ url: "https://media.example/storage/v1/object/public/site-media/hero.mp4", bytes: 3_000_000 }, "hero")).toBe(false);
+    expect(validLandingClip({ url: LANDING_CLIPS.hero?.url ?? "", bytes: 3_000_000 }, "hero")).toBe(false);
   });
   it("never downloads video with reduced motion", () => {
     expect(shouldLoadScrollVideo(true, true, { effectiveType: "4g" })).toBe(false);
@@ -23,12 +23,12 @@ describe("scroll video safeguards", () => {
     expect(shouldLoadScrollVideo(false, false)).toBe(false);
     expect(shouldLoadScrollVideo(true, false, { effectiveType: "4g", downlink: 10 })).toBe(true);
   });
-  it("accepts only measured public site-media clips, not repository files", () => {
-    expect(validStorageClip({ url: "/videos/hero.mp4", bytes: 500_000 }, "hero")).toBe(false);
-    expect(validStorageClip({ url: "https://media.example/storage/v1/object/public/private/hero.mp4", bytes: 500_000 }, "hero")).toBe(false);
-    expect(validStorageClip({ url: "https://media.example/storage/v1/object/public/site-media/hero.mp4", bytes: 500_000 }, "hero")).toBe(true);
+  it("accepts all three measured website assets, not repository files or arbitrary hosts", () => {
+    expect(validLandingClip({ url: "/videos/hero.mp4", bytes: 500_000 }, "hero")).toBe(false);
+    expect(validLandingClip({ url: "https://media.example/hero.mp4", bytes: 500_000 }, "hero")).toBe(false);
     for (const [id, clip] of Object.entries(LANDING_CLIPS)) {
-      if (clip) expect(validStorageClip(clip, id as keyof typeof LANDING_CLIPS)).toBe(true);
+      expect(clip).not.toBeNull();
+      expect(validLandingClip(clip, id as keyof typeof LANDING_CLIPS)).toBe(true);
     }
   });
   it("scrubs forwards and backwards without seeking beyond the last frame", () => {
