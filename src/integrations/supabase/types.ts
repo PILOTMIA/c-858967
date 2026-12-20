@@ -33,6 +33,28 @@ export type Database = {
         }
         Relationships: []
       }
+      app_settings: {
+        Row: {
+          description: string
+          key: string
+          updated_at: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          description?: string
+          key: string
+          updated_at?: string
+          value: NonNullable<Json>
+        }
+        Update: {
+          description?: string
+          key?: string
+          updated_at?: string
+          value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       chat_conversations: {
         Row: {
           created_at: string
@@ -193,7 +215,10 @@ export type Database = {
       journal_account_trades: {
         Row: {
           account_id: string
+          broker_deal_id: string | null
+          broker_position_id: string | null
           close_price: number
+          close_reason: string | null
           close_time: string
           comment: string
           commission: number
@@ -204,8 +229,15 @@ export type Database = {
           notes: string
           open_price: number
           open_time: string
+          original_stop: number | null
+          original_target: number | null
+          plan_stop: number | null
+          plan_target: number | null
           profit: number
+          replay_ready: boolean
+          scaled_in: boolean | null
           sl: number | null
+          source: string | null
           swap: number
           symbol: string
           tags: string[]
@@ -217,7 +249,10 @@ export type Database = {
         ComputedFields: never
         Insert: {
           account_id: string
+          broker_deal_id?: string | null
+          broker_position_id?: string | null
           close_price: number
+          close_reason?: string | null
           close_time: string
           comment?: string
           commission?: number
@@ -228,8 +263,15 @@ export type Database = {
           notes?: string
           open_price: number
           open_time: string
+          original_stop?: number | null
+          original_target?: number | null
+          plan_stop?: number | null
+          plan_target?: number | null
           profit?: number
+          replay_ready?: boolean
+          scaled_in?: boolean | null
           sl?: number | null
+          source?: string | null
           swap?: number
           symbol: string
           tags?: string[]
@@ -240,7 +282,10 @@ export type Database = {
         }
         Update: {
           account_id?: string
+          broker_deal_id?: string | null
+          broker_position_id?: string | null
           close_price?: number
+          close_reason?: string | null
           close_time?: string
           comment?: string
           commission?: number
@@ -251,8 +296,15 @@ export type Database = {
           notes?: string
           open_price?: number
           open_time?: string
+          original_stop?: number | null
+          original_target?: number | null
+          plan_stop?: number | null
+          plan_target?: number | null
           profit?: number
+          replay_ready?: boolean
+          scaled_in?: boolean | null
           sl?: number | null
+          source?: string | null
           swap?: number
           symbol?: string
           tags?: string[]
@@ -276,9 +328,13 @@ export type Database = {
           account_number: string
           api_key_hash: string
           broker_name: string
+          broker_server: string | null
+          broker_utc_offset_minutes: number | null
           created_at: string
           currency: string
           id: string
+          last_sync_error: string | null
+          last_sync_error_at: string | null
           last_synced_at: string | null
           nickname: string
           platform: string
@@ -292,9 +348,13 @@ export type Database = {
           account_number: string
           api_key_hash: string
           broker_name: string
+          broker_server?: string | null
+          broker_utc_offset_minutes?: number | null
           created_at?: string
           currency: string
           id?: string
+          last_sync_error?: string | null
+          last_sync_error_at?: string | null
           last_synced_at?: string | null
           nickname: string
           platform: string
@@ -307,9 +367,13 @@ export type Database = {
           account_number?: string
           api_key_hash?: string
           broker_name?: string
+          broker_server?: string | null
+          broker_utc_offset_minutes?: number | null
           created_at?: string
           currency?: string
           id?: string
+          last_sync_error?: string | null
+          last_sync_error_at?: string | null
           last_synced_at?: string | null
           nickname?: string
           platform?: string
@@ -325,6 +389,7 @@ export type Database = {
           account_id: string
           balance: number
           created_at: string
+          currency: string | null
           equity: number
           id: string
           synced_at: string
@@ -334,6 +399,7 @@ export type Database = {
           account_id: string
           balance: number
           created_at?: string
+          currency?: string | null
           equity: number
           id?: string
           synced_at?: string
@@ -342,6 +408,7 @@ export type Database = {
           account_id?: string
           balance?: number
           created_at?: string
+          currency?: string | null
           equity?: number
           id?: string
           synced_at?: string
@@ -349,6 +416,48 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "journal_balance_snapshots_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "journal_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      journal_cash_operations: {
+        Row: {
+          account_id: string
+          amount: number
+          created_at: string
+          currency: string
+          id: string
+          occurred_at: string
+          ticket: string
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          amount: number
+          created_at?: string
+          currency: string
+          id?: string
+          occurred_at: string
+          ticket: string
+          type: string
+        }
+        Update: {
+          account_id?: string
+          amount?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          occurred_at?: string
+          ticket?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "journal_cash_operations_account_id_fkey"
             columns: ["account_id"]
             isOneToOne: false
             referencedRelation: "journal_accounts"
@@ -379,6 +488,67 @@ export type Database = {
             columns: ["owner_id"]
             isOneToOne: true
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      journal_trade_candles: {
+        Row: {
+          account_id: string
+          after_count: number
+          before_count: number
+          candle_count: number
+          candles: NonNullable<Json>
+          complete: boolean
+          created_at: string
+          id: string
+          kind: string
+          timeframe: string
+          trade_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          after_count?: number
+          before_count?: number
+          candle_count: number
+          candles: NonNullable<Json>
+          complete?: boolean
+          created_at?: string
+          id?: string
+          kind: string
+          timeframe: string
+          trade_id: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          after_count?: number
+          before_count?: number
+          candle_count?: number
+          candles?: NonNullable<Json>
+          complete?: boolean
+          created_at?: string
+          id?: string
+          kind?: string
+          timeframe?: string
+          trade_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "journal_trade_candles_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "journal_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "journal_trade_candles_trade_id_fkey"
+            columns: ["trade_id"]
+            isOneToOne: false
+            referencedRelation: "journal_account_trades"
             referencedColumns: ["id"]
           },
         ]
@@ -417,6 +587,37 @@ export type Database = {
           overall?: string
           score?: number
           snapshot_date?: string
+        }
+        Relationships: []
+      }
+      owner_audit_logs: {
+        Row: {
+          action: string
+          admin_id: string
+          created_at: string
+          details: NonNullable<Json>
+          id: string
+          target_account_id: string | null
+          target_user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          admin_id: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          target_account_id?: string | null
+          target_user_id?: string | null
+        }
+        Update: {
+          action?: string
+          admin_id?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          target_account_id?: string | null
+          target_user_id?: string | null
         }
         Relationships: []
       }
@@ -497,6 +698,28 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -505,6 +728,13 @@ export type Database = {
       consume_analysis_quota: {
         Args: { _per_day: number; _per_minute: number; _user_id: string }
         Returns: string
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
       }
       ingest_journal_account: {
         Args: {
@@ -516,9 +746,25 @@ export type Database = {
         }
         Returns: number
       }
+      ingest_journal_candles: {
+        Args: { _account_id: string; _sets: Json }
+        Returns: number
+      }
+      ingest_journal_sync: {
+        Args: {
+          _account_id: string
+          _balance: number
+          _cash: Json
+          _equity: number
+          _meta: Json
+          _synced_at: string
+          _trades: Json
+        }
+        Returns: number
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "member"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -645,6 +891,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "member"],
+    },
   },
 } as const

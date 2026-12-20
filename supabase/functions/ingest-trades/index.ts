@@ -6,6 +6,10 @@ const textValue = (max: number) => z.union([z.string(), z.number()]).transform(v
 const optionalText = (max: number) => z.union([z.string(), z.number()]).optional().nullable().transform(value => value == null ? "" : String(value).trim().slice(0, max));
 const money = z.number().finite().min(-1_000_000_000_000).max(1_000_000_000_000);
 const optionalPrice = z.number().finite().nonnegative().max(1_000_000_000).nullable().optional().transform(value => value ?? null);
+// A level of zero means "none" in terminal history.
+const optionalLevel = optionalPrice.transform(value => value && value > 0 ? value : null);
+const optionalId = optionalText(100).transform(value => value || null);
+const CLOSE_REASONS = ["stop", "target", "manual"];
 const TimeSchema = z.union([z.string().trim().min(1).max(60), z.number().finite().positive()]).transform((value, context) => {
   let date: Date;
   if (typeof value === "number") date = new Date(value * 1000);
@@ -37,7 +41,22 @@ const TradeSchema = z.object({
   swap: money.default(0),
   magic_number: optionalText(100),
   comment: optionalText(500),
+  // Publisher v2 details. All optional so CSV imports and the v1 publisher keep working.
+  fee: money.nullable().optional().transform(value => value ?? 0),
+  original_stop: optionalLevel,
+  original_target: optionalLevel,
+  close_reason: z.preprocess(value => typeof value === "string" && CLOSE_REASONS.includes(value.trim().toLowerCase()) ? value.trim().toLowerCase() : null, z.enum(["stop", "target", "manual"]).nullable()),
+  scaled_in: z.boolean().nullable().optional().transform(value => value ?? null),
+  deal_id: optionalId,
+  position_id: optionalId,
 }).refine(trade => new Date(trade.close_time) >= new Date(trade.open_time), { message: "Close time must not be before open time." });
+
+const CashSchema = z.object({
+  ticket: textValue(100),
+  type: z.string().trim().toLowerCase().pipe(z.enum(["deposit", "withdrawal"])),
+  amount: z.number().finite().nonnegative().max(1_000_000_000_000),
+  time: TimeSchema,
+});
 
 const BodySchema = z.object({
   api_key: z.string().trim().min(20).max(128).optional(),
@@ -45,7 +64,13 @@ const BodySchema = z.object({
   balance: money,
   equity: money,
   trades: z.array(TradeSchema).max(1000),
+  cash_operations: z.array(CashSchema).max(2000).nullable().optional().transform(value => value ?? []),
+  server: optionalText(120),
+  currency: z.preprocess(value => typeof value === "string" && /^[A-Za-z]{3,6}$/.test(value.trim()) ? value.trim().toUpperCase() : null, z.string().nullable()),
+  broker_utc_offset_minutes: z.preprocess(value => typeof value === "number" && Number.isInteger(value) && Math.abs(value) <= 840 ? value : null, z.number().nullable()),
 });
+
+const settingNumber = (value: unknown, fallback: number) => typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 300 ? value : fallback;
 
 async function hashKey(value: string) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
@@ -67,10 +92,17 @@ Deno.serve(async req => {
   const parsed = BodySchema.safeParse(raw);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
-    return json({ error: `Check the sync data${issue?.path.length ? ` near ${issue.path.join(".")}` : ""}: ${issue?.message ?? "invalid value"}.` }, 400);
+    const message = `Check the sync data${issue?.path.length ? ` near ${issue.path.join(".")}` : ""}: ${issue?.message ?? "invalid value"}.`;
+    // Record the rejection against the account when the publisher key identifies one, so sync problems are visible.
+    const key = (raw as { api_key?: unknown } | null)?.api_key;
+    if (typeof key === "string" && key.length >= 20 && key.length <= 128) {
+      await admin().from("journal_accounts").update({ last_sync_error: message.slice(0, 300), last_sync_error_at: new Date().toISOString() }).eq("api_key_hash", await hashKey(key.trim()));
+    }
+    return json({ error: message }, 400);
   }
 
   const db = admin();
+  const fromPublisher = !!parsed.data.api_key;
   let accountId: string | null = null;
   if (parsed.data.api_key) {
     const { data } = await db.from("journal_accounts").select("id").eq("api_key_hash", await hashKey(parsed.data.api_key)).maybeSingle();
@@ -98,19 +130,42 @@ Deno.serve(async req => {
     sl: trade.sl,
     tp: trade.tp,
     profit: trade.profit,
-    commission: trade.commission,
+    // Broker fees are charged like commission; keeping them together keeps every net figure consistent.
+    commission: trade.commission + trade.fee,
     swap: trade.swap,
     magic_number: trade.magic_number,
     comment: trade.comment,
+    close_reason: trade.close_reason,
+    scaled_in: trade.scaled_in,
+    original_stop: trade.original_stop,
+    original_target: trade.original_target,
+    broker_deal_id: trade.deal_id,
+    broker_position_id: trade.position_id,
+    source: fromPublisher ? "ea_sync" : "csv_import",
   }));
+  const cashUnique = new Map<string, (typeof parsed.data.cash_operations)[number]>();
+  for (const operation of parsed.data.cash_operations) cashUnique.set(operation.ticket, operation);
+  const cash = Array.from(cashUnique.values()).map(operation => ({ ticket: operation.ticket, type: operation.type, amount: operation.amount, occurred_at: operation.time }));
   const syncedAt = new Date().toISOString();
-  const { data, error } = await db.rpc("ingest_journal_account", {
+  const { data, error } = await db.rpc("ingest_journal_sync", {
     _account_id: accountId,
     _balance: parsed.data.balance,
     _equity: parsed.data.equity,
     _synced_at: syncedAt,
     _trades: trades,
+    _cash: cash,
+    _meta: { server: parsed.data.server, currency: parsed.data.currency, broker_utc_offset_minutes: parsed.data.broker_utc_offset_minutes },
   });
-  if (error || typeof data !== "number") return json({ error: "The account sync could not be saved. No partial import was kept." }, 500);
-  return json({ ok: true, imported: data, received: parsed.data.trades.length, duplicates_in_file: parsed.data.trades.length - trades.length, synced_at: syncedAt });
+  if (error || typeof data !== "number") {
+    await db.from("journal_accounts").update({ last_sync_error: "The account sync could not be saved.", last_sync_error_at: syncedAt }).eq("id", accountId);
+    return json({ error: "The account sync could not be saved. No partial import was kept." }, 500);
+  }
+  // The publisher reads these so the saved candle window can be changed in one place.
+  const { data: settings } = await db.from("app_settings").select("key, value").in("key", ["replay_context_before", "replay_context_after"]);
+  const setting = (key: string, fallback: number) => settingNumber(settings?.find(row => row.key === key)?.value, fallback);
+  return json({
+    ok: true, imported: data, received: parsed.data.trades.length, duplicates_in_file: parsed.data.trades.length - trades.length,
+    cash_operations: cash.length, synced_at: syncedAt,
+    context_before: setting("replay_context_before", 100), context_after: setting("replay_context_after", 20),
+  });
 });
