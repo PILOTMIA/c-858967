@@ -57,6 +57,13 @@
       "when": 1797755132056,
       "tag": "0007_trade_replay_candles_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797830378904,
+      "tag": "0008_tighten_trade_replay_privileges",
+      "breakpoints": true
     }
   ]
 }

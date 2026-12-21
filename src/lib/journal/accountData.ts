@@ -3,6 +3,7 @@ import type { AccountTrade, BalanceSnapshot, ConnectedAccount } from "./accountA
 
 const functionUrl = (name: string) => `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/${name}`;
 export const publisherEndpoint = () => functionUrl("ingest-trades");
+export const candlesEndpoint = () => functionUrl("ingest-candles");
 
 export async function callAccountFunction<T>(name: string, body: unknown): Promise<T> {
   const { data } = await supabase.auth.getSession();
@@ -39,6 +40,9 @@ export function readAccountTrade(row: Record<string, unknown>): AccountTrade {
     sl: nullable(row.sl), tp: nullable(row.tp), profit: number(row.profit), commission: number(row.commission), swap: number(row.swap),
     magicNumber: String(row.magic_number ?? ""), comment: String(row.comment ?? ""), notes: String(row.notes ?? ""),
     tags: Array.isArray(row.tags) ? row.tags.filter((tag): tag is string => typeof tag === "string").slice(0, 20) : [],
+    originalStop: nullable(row.original_stop), originalTarget: nullable(row.original_target), planStop: nullable(row.plan_stop), planTarget: nullable(row.plan_target),
+    closeReason: row.close_reason === "stop" || row.close_reason === "target" || row.close_reason === "manual" ? row.close_reason : null,
+    scaledIn: typeof row.scaled_in === "boolean" ? row.scaled_in : null, replayReady: row.replay_ready === true,
   };
 }
 
@@ -47,7 +51,7 @@ export function readSnapshot(row: Record<string, unknown>): BalanceSnapshot {
 }
 
 const accountColumns = "id, nickname, platform, broker_name, account_number, currency, last_synced_at, share_enabled, share_token, created_at";
-const tradeColumns = "id, account_id, ticket, symbol, direction, volume, open_time, close_time, open_price, close_price, sl, tp, profit, commission, swap, magic_number, comment, notes, tags";
+const tradeColumns = "id, account_id, ticket, symbol, direction, volume, open_time, close_time, open_price, close_price, sl, tp, profit, commission, swap, magic_number, comment, notes, tags, original_stop, original_target, plan_stop, plan_target, close_reason, scaled_in, replay_ready";
 const snapshotColumns = "account_id, balance, equity, synced_at";
 
 async function allRows(table: "journal_account_trades" | "journal_balance_snapshots", columns: string, accountIds: string[], orderColumn: string) {
@@ -73,4 +77,17 @@ export async function loadConnectedAccounts() {
     allRows("journal_balance_snapshots", snapshotColumns, ids, "synced_at"),
   ]);
   return { accounts, trades: tradeRows.map(readAccountTrade), snapshots: snapshotRows.map(readSnapshot) };
+}
+
+export type TradeCandleSet = { kind: "life" | "context"; timeframe: string; candles: unknown; complete: boolean };
+/** Candles saved around one closed trade. Row-level rules return only the signed-in member's own. */
+export async function loadTradeCandles(tradeId: string): Promise<TradeCandleSet[]> {
+  const { data, error } = await supabase.from("journal_trade_candles").select("kind, timeframe, candles, complete").eq("trade_id", tradeId);
+  if (error) throw new Error("The candles for this trade could not be loaded.");
+  return (data ?? []).map(row => ({ kind: row.kind === "context" ? "context" : "life", timeframe: String(row.timeframe), candles: row.candles, complete: row.complete === true }));
+}
+
+export async function savePlanLevels(tradeId: string, planStop: number | null, planTarget: number | null) {
+  const { error } = await supabase.from("journal_account_trades").update({ plan_stop: planStop, plan_target: planTarget }).eq("id", tradeId);
+  if (error) throw new Error("Your planned levels could not be saved.");
 }

@@ -31,6 +31,14 @@ export type AccountTrade = {
   comment: string;
   notes: string;
   tags: string[];
+  // Publisher v2 details. Absent on CSV imports, the v1 publisher and shared reports.
+  originalStop?: number | null;
+  originalTarget?: number | null;
+  planStop?: number | null;
+  planTarget?: number | null;
+  closeReason?: "stop" | "target" | "manual" | null;
+  scaledIn?: boolean | null;
+  replayReady?: boolean;
 };
 export type BalanceSnapshot = { accountId: string; balance: number; equity: number; syncedAt: string };
 export type AnalyticsFilters = { from: string; to: string; symbol: string; direction: string; magic: string; tag?: string };
